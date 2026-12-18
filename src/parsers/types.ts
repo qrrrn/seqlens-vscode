@@ -23,7 +23,7 @@ export type TableRow = Record<string, string | number | null>;
 export interface ParseOptions {
   /** Maximum rows kept in memory for interactive table viewing. */
   rowLimit: number;
-  /** Maximum records scanned for streaming QC statistics (O(1) memory). */
+  /** Maximum records scanned for streaming QC statistics. */
   qcLimit: number;
   /** Optional explicit format override. */
   format?: BioFormat;
@@ -34,6 +34,8 @@ export interface ParsedFileReport {
   fileName: string;
   format: BioFormat;
   isGzipped: boolean;
+  isBgzf?: boolean;
+  isProtein?: boolean;
   fileSizeBytes: number;
   totalScannedRecords: number;
   truncatedRows: boolean;

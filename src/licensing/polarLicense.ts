@@ -4,6 +4,7 @@ export const DEFAULT_POLAR_API_BASE = "https://api.polar.sh/v1/customer-portal/l
 /** Polar.sh Organization ID for seqlens-tools (Settings -> Identifiers). */
 export const DEFAULT_POLAR_ORG_ID = "09a2d753-04fb-4b9b-ab66-62e61ee00a0d";
 export const OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days offline grace for HPC / air-gapped work
+const DEFAULT_HTTP_TIMEOUT_MS = 6000;
 
 export interface LicenseCache {
   status: "active" | "invalid";
@@ -44,6 +45,7 @@ export class PolarLicenseManager {
   private readonly storage: LicenseStorage;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
+  private readonly timeoutMs: number;
 
   constructor(opts: {
     storage: LicenseStorage;
@@ -52,6 +54,7 @@ export class PolarLicenseManager {
     apiBase?: string;
     fetchImpl?: typeof fetch;
     now?: () => number;
+    timeoutMs?: number;
   }) {
     this.storage = opts.storage;
     this.machineId = opts.machineId;
@@ -59,15 +62,25 @@ export class PolarLicenseManager {
     this.apiBase = (opts.apiBase ?? DEFAULT_POLAR_API_BASE).replace(/\/+$/, "");
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.now = opts.now ?? (() => Date.now());
+    this.timeoutMs = opts.timeoutMs ?? DEFAULT_HTTP_TIMEOUT_MS;
   }
 
   isOrganizationConfigured(): boolean {
     return Boolean(this.orgId && !this.orgId.startsWith("REPLACE_WITH_"));
   }
 
+  private async postJson(endpoint: string, body: Record<string, unknown>): Promise<Response> {
+    return this.fetchImpl(`${this.apiBase}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+  }
+
   /**
-   * Activates a Polar.sh license key on this machine via the public Customer Portal API
-   * (no secret token required inside the extension).
+   * Activates a Polar.sh license key on this machine via the public Customer Portal API.
+   * Skips re-activating an already active key on this same machine to avoid burning activation slots.
    */
   async activate(rawKey: string, label = "VS Code"): Promise<LicenseCheckResult> {
     const key = rawKey.trim();
@@ -82,24 +95,53 @@ export class PolarLicenseManager {
       };
     }
 
-    const res = await this.fetchImpl(`${this.apiBase}/activate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
+    // Avoid burning a second Polar device slot if the exact same key is already activated here
+    const existingCache = this.storage.getState<LicenseCache>(STATE_CACHE_KEY);
+    if (
+      existingCache?.status === "active" &&
+      existingCache.keyHash === sha256(key) &&
+      existingCache.machineHash === sha256(this.machineId) &&
+      existingCache.activationId
+    ) {
+      await this.storage.setSecret(SECRET_LICENSE_KEY, key);
+      return this.validate(true);
+    }
+
+    let res: Response;
+    try {
+      res = await this.postJson("/activate", {
         key,
         organization_id: this.orgId,
         label,
         meta: { machineHash: sha256(this.machineId).slice(0, 16) },
-      }),
-    });
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        isPro: false,
+        source: "online",
+        message: `Could not reach api.polar.sh to activate key (${msg}). Check internet/proxy access and try again.`,
+      };
+    }
 
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
       try {
-        const body = (await res.json()) as { detail?: string };
-        if (body?.detail) detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+        const body = (await res.json()) as { detail?: unknown; error?: string };
+        if (body?.detail) {
+          detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+        } else if (body?.error) {
+          detail = body.error;
+        }
       } catch {
         // ignore JSON parse failure on non-JSON error
+      }
+      if (res.status === 403 || /limit|activation/i.test(detail)) {
+        return {
+          isPro: false,
+          source: "online",
+          message: `Activation limit reached (${detail}). Deactivate an old machine in your Polar Customer Portal and retry.`,
+        };
       }
       return { isPro: false, source: "online", message: `License activation rejected: ${detail}` };
     }
@@ -134,9 +176,9 @@ export class PolarLicenseManager {
   }
 
   /**
-   * Validates the stored license key. Uses a 14-day machine-bound offline grace cache
-   * so HPC Remote-SSH sessions without internet access keep working smoothly.
-   * Explicit server revocations (404/403/status!=granted) immediately revoke Pro.
+   * Validates the stored license key with a 6s network timeout and a 14-day offline grace cache
+   * so air-gapped or DROP-firewalled HPC Remote-SSH clusters never hang on file open.
+   * Explicit server revocations (404/403/422 or status!=granted) immediately revoke and mark cache invalid.
    */
   async validate(forceOnline = false): Promise<LicenseCheckResult> {
     const key = await this.storage.getSecret(SECRET_LICENSE_KEY);
@@ -151,17 +193,23 @@ export class PolarLicenseManager {
       };
     }
 
+    const keyHash = sha256(key);
     const cache = this.storage.getState<LicenseCache>(STATE_CACHE_KEY);
-    const cacheValidForMachine =
+
+    // If explicitly marked invalid on a previous online check, do not hammer Polar on every file open
+    if (!forceOnline && cache?.status === "invalid" && cache.keyHash === keyHash) {
+      return { isPro: false, source: "online", message: "Stored license key was revoked or invalidated." };
+    }
+
+    // Allow shared-home HPC login node rotation when activationId + keyHash match
+    const cacheMatchesKey =
       cache &&
       cache.status === "active" &&
-      cache.keyHash === sha256(key) &&
-      cache.machineHash === sha256(this.machineId) &&
+      cache.keyHash === keyHash &&
       this.now() - cache.validatedAt < OFFLINE_GRACE_MS &&
       (!cache.expiresAt || Date.parse(cache.expiresAt) > this.now());
 
-    // Avoid network latency on every file open if recently validated (< 24h)
-    const freshEnough = cacheValidForMachine && !forceOnline && this.now() - cache.validatedAt < 24 * 60 * 60 * 1000;
+    const freshEnough = cacheMatchesKey && !forceOnline && this.now() - cache.validatedAt < 24 * 60 * 60 * 1000;
     if (freshEnough) {
       return {
         isPro: true,
@@ -173,18 +221,19 @@ export class PolarLicenseManager {
     }
 
     try {
-      const res = await this.fetchImpl(`${this.apiBase}/validate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          key,
-          organization_id: this.orgId,
-          ...(cache?.activationId ? { activation_id: cache.activationId } : {}),
-        }),
+      const res = await this.postJson("/validate", {
+        key,
+        organization_id: this.orgId,
+        ...(cache?.activationId ? { activation_id: cache.activationId } : {}),
       });
 
       if (res.status === 404 || res.status === 403 || res.status === 422) {
-        await this.storage.setState<LicenseCache>(STATE_CACHE_KEY, undefined);
+        await this.storage.setState<LicenseCache>(STATE_CACHE_KEY, {
+          status: "invalid",
+          validatedAt: this.now(),
+          keyHash,
+          machineHash: sha256(this.machineId),
+        });
         return { isPro: false, source: "online", message: "License key is invalid, expired, or revoked." };
       }
 
@@ -194,7 +243,12 @@ export class PolarLicenseManager {
 
       const payload = (await res.json()) as { status?: string; expires_at?: string | null };
       if (payload.status !== "granted") {
-        await this.storage.setState<LicenseCache>(STATE_CACHE_KEY, undefined);
+        await this.storage.setState<LicenseCache>(STATE_CACHE_KEY, {
+          status: "invalid",
+          validatedAt: this.now(),
+          keyHash,
+          machineHash: sha256(this.machineId),
+        });
         return { isPro: false, source: "online", message: `License key status: ${payload.status ?? "unknown"}.` };
       }
 
@@ -202,7 +256,7 @@ export class PolarLicenseManager {
         status: "active",
         validatedAt: this.now(),
         activationId: cache?.activationId,
-        keyHash: sha256(key),
+        keyHash,
         machineHash: sha256(this.machineId),
         expiresAt: payload.expires_at ?? null,
       });
@@ -215,7 +269,7 @@ export class PolarLicenseManager {
         expiresAt: payload.expires_at ?? null,
       };
     } catch {
-      if (cacheValidForMachine) {
+      if (cacheMatchesKey) {
         return {
           isPro: true,
           source: "offline-grace",
@@ -232,25 +286,28 @@ export class PolarLicenseManager {
     }
   }
 
-  async deactivate(): Promise<void> {
+  async deactivate(): Promise<{ remoteDeactivated: boolean }> {
     const key = await this.storage.getSecret(SECRET_LICENSE_KEY);
     const cache = this.storage.getState<LicenseCache>(STATE_CACHE_KEY);
+    let remoteDeactivated = false;
+
     if (key && cache?.activationId && this.isOrganizationConfigured()) {
       try {
-        await this.fetchImpl(`${this.apiBase}/deactivate`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            key,
-            organization_id: this.orgId,
-            activation_id: cache.activationId,
-          }),
+        const res = await this.postJson("/deactivate", {
+          key,
+          organization_id: this.orgId,
+          activation_id: cache.activationId,
         });
+        remoteDeactivated = res.ok || res.status === 404;
       } catch {
-        // Best-effort remote deactivation; always clear local credentials
+        remoteDeactivated = false;
       }
+    } else {
+      remoteDeactivated = true;
     }
+
     await this.storage.deleteSecret(SECRET_LICENSE_KEY);
     await this.storage.setState(STATE_CACHE_KEY, undefined);
+    return { remoteDeactivated };
   }
 }

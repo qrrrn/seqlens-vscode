@@ -17,7 +17,7 @@ function createMemoryStorage(): LicenseStorage {
   };
 }
 
-test("PolarLicenseManager activates, caches offline grace for 14 days, revokes on 404, and deactivates", async () => {
+test("PolarLicenseManager activates, avoids duplicate slot burn, supports 14-day offline grace & HPC login-node rotation, and caches revocation", async () => {
   const storage = createMemoryStorage();
   let clock = 1_750_000_000_000;
   let mode: "ok" | "offline" | "revoked" = "ok";
@@ -41,48 +41,116 @@ test("PolarLicenseManager activates, caches offline grace for 14 days, revokes o
 
   const mgr = new PolarLicenseManager({
     storage,
-    machineId: "hpc-node-01",
+    machineId: "hpc-login-01",
     orgId: "11111111-2222-3333-4444-555555555555",
     fetchImpl: mockFetch,
     now: () => clock,
   });
 
   // 1. Free by default
-  const initial = await mgr.validate();
-  assert.equal(initial.isPro, false);
+  assert.equal((await mgr.validate()).isPro, false);
 
   // 2. Activate succeeds
   const act = await mgr.activate("SEQLENS-TEST-KEY");
   assert.equal(act.isPro, true);
   assert.equal(act.activationId, "act-123");
 
-  // 3. Offline HPC session 5 days later stays Pro via offline grace window
+  // 3. Re-activating the SAME key on the same machine MUST call /validate, NOT burn a second /activate slot
+  const activateCountBefore = calls.filter((c) => c.endsWith("/activate")).length;
+  const react = await mgr.activate("SEQLENS-TEST-KEY");
+  assert.equal(react.isPro, true);
+  assert.equal(calls.filter((c) => c.endsWith("/activate")).length, activateCountBefore);
+
+  // 4. Shared-home HPC login02 rotation offline 5 days later stays Pro via offline grace window
+  const mgrNode2 = new PolarLicenseManager({
+    storage,
+    machineId: "hpc-login-02",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    fetchImpl: mockFetch,
+    now: () => clock,
+  });
   clock += 5 * 24 * 60 * 60 * 1000;
   mode = "offline";
-  const offlineOk = await mgr.validate();
+  const offlineOk = await mgrNode2.validate();
   assert.equal(offlineOk.isPro, true);
   assert.equal(offlineOk.source, "offline-grace");
 
-  // 4. Past 14-day offline grace while still offline -> drops to Free
+  // 5. Past 14-day offline grace while still offline -> drops to Free
   clock += OFFLINE_GRACE_MS + 1000;
-  const expiredGrace = await mgr.validate();
-  assert.equal(expiredGrace.isPro, false);
+  assert.equal((await mgrNode2.validate()).isPro, false);
 
-  // 5. Explicit server revocation -> immediately revokes Pro
+  // 6. Explicit server revocation -> revokes AND caches invalid status (no repeated network hammering)
   clock = 1_750_000_000_000 + 2 * 24 * 60 * 60 * 1000;
   mode = "ok";
   await mgr.activate("SEQLENS-TEST-KEY");
   mode = "revoked";
-  const revoked = await mgr.validate(true);
-  assert.equal(revoked.isPro, false);
+  assert.equal((await mgr.validate(true)).isPro, false);
+  const callsAfterRevoke = calls.length;
+  assert.equal((await mgr.validate(false)).isPro, false);
+  assert.equal(calls.length, callsAfterRevoke, "Revoked key should not re-hit network on every file open");
+});
 
-  // 6. Deactivate clears stored key
-  mode = "ok";
-  await mgr.activate("SEQLENS-TEST-KEY");
-  await mgr.deactivate();
-  const afterDeact = await mgr.validate();
-  assert.equal(afterDeact.isPro, false);
-  assert.ok(calls.some((c) => c.endsWith("/deactivate")));
+test("PolarLicenseManager handles offline activate, activation-limit 403, timeout abort, and offline deactivate gracefully", async () => {
+  const storage = createMemoryStorage();
+
+  // 1. Offline activate does not throw unhandled exception
+  const offlineMgr = new PolarLicenseManager({
+    storage,
+    machineId: "airgapped",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    fetchImpl: (async () => { throw new Error("network down"); }) as unknown as typeof fetch,
+  });
+  const offAct = await offlineMgr.activate("SEQLENS-KEY");
+  assert.equal(offAct.isPro, false);
+  assert.match(offAct.message, /Could not reach api\.polar\.sh/i);
+
+  // 2. 403 activation limit gives actionable Customer Portal guidance
+  const limitMgr = new PolarLicenseManager({
+    storage,
+    machineId: "box4",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    fetchImpl: (async () =>
+      new Response(JSON.stringify({ detail: "Activation limit reached" }), { status: 403 })
+    ) as unknown as typeof fetch,
+  });
+  const limRes = await limitMgr.activate("SEQLENS-KEY");
+  assert.equal(limRes.isPro, false);
+  assert.match(limRes.message, /Customer Portal/i);
+
+  // 3. Timeout aborts hanging DROP-firewall fetch cleanly
+  const hangMgr = new PolarLicenseManager({
+    storage,
+    machineId: "hpc-drop",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    timeoutMs: 60,
+    fetchImpl: (async (_u: string | URL, init?: RequestInit) =>
+      new Promise<Response>((_res, rej) => {
+        init?.signal?.addEventListener("abort", () => rej(new Error("aborted by timeout")));
+      })
+    ) as unknown as typeof fetch,
+  });
+  const t0 = Date.now();
+  const hangRes = await hangMgr.activate("SEQLENS-KEY");
+  assert.equal(hangRes.isPro, false);
+  assert.ok(Date.now() - t0 < 500, "Timeout abort must return quickly");
+
+  // 4. Offline deactivate clears local key and reports remoteDeactivated=false
+  const okStorage = createMemoryStorage();
+  let dropNet = false;
+  const deactMgr = new PolarLicenseManager({
+    storage: okStorage,
+    machineId: "box1",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    fetchImpl: (async () => {
+      if (dropNet) throw new Error("offline");
+      return new Response(JSON.stringify({ id: "act-9", license_key: { status: "granted" } }), { status: 200 });
+    }) as unknown as typeof fetch,
+  });
+  await deactMgr.activate("SEQLENS-KEY");
+  dropNet = true;
+  const deactOut = await deactMgr.deactivate();
+  assert.equal(deactOut.remoteDeactivated, false);
+  assert.equal((await deactMgr.validate()).isPro, false);
 });
 
 test("PolarLicenseManager refuses activation when placeholder org ID is unconfigured", async () => {

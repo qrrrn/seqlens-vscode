@@ -1,7 +1,13 @@
 # Changelog
 
+## 1.1.0 — Hardening & Production Bioinformatics Accuracy
+- **Charts & CSP:** Replaced inline-style bars with pure SVG bar charts so strict Webview CSP renders accurate bar proportions across all themes; added SVG Phred Q20/Q30 line charts to standalone HTML QC reports.
+- **Grammars:** Rewrote FASTQ TextMate grammar without variable-length lookbehinds (fixes VS Code Oniguruma highlighting), fixed BED strand & space-delimited highlighting, SAM CIGAR `=` highlighting, and VCF compound filters.
+- **FASTA & Sequence Utilities:** Added row selection + streaming full-sequence extraction for Reverse-Complement & 6-frame DNA translation (with full IUPAC complement support and frame-preserving ambiguity translation); hid nucleotide tools for protein FASTA; fixed leading-space headers (`> chr1`), alignment gap handling, and IUPAC protein detection.
+- **FASTQ:** Added Phred+33 vs legacy Phred+64/Solexa auto-detection, long-read (PacBio HiFi / ONT) normalized quality binning (>500 bp), and malformed-record warnings.
+- **VCF / BED / GFF3 / SAM:** Fixed VCF spanning deletions (`*`), symbolic SVs, gVCF `<NON_REF>`, and `FORMAT`/sample `GT`/`DP`/`AF` extraction (DeepVariant/Mutect2/Strelka2); fixed GFF3 `##FASTA` termination and percent-decoding; added space-delimited BED & bedGraph support; excluded SAM `MAPQ=255` and secondary/supplementary hits from primary mapped/MAPQ metrics.
+- **BGZF & Remote-SSH:** Added `"extensionKind": ["workspace"]`, `*.bgz` & peak custom-editor registrations, non-blocking async I/O, corrupt gzip error propagation, and trailing 28-byte BGZF EOF truncation warnings.
+- **Filter, Pagination & Licensing:** Added case-insensitive column aliases (`QUAL>=30`, `RNAME==chr1`), genomic region syntax (`chr1:1000-50000`), `||`/`&&` logic, 250-row table pagination, sort indicators, 6s Polar.sh network timeouts, offline-deactivation warning, and live panel refresh on license activation.
+
 ## 1.0.0 — Initial Release
-- TextMate syntax highlighting for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM.
-- Native O(1)-memory `.gz` streaming Custom Editor (`*.fastq.gz`, `*.vcf.gz`, `*.fasta.gz`, `*.bed.gz`, `*.gff3.gz`, `*.gtf.gz`, `*.sam.gz`) ready for VS Code Remote-SSH.
-- Interactive Inspector Webview with N50/L50, Phred+33 Q20/Q30 per-base quality curves, VCF Ts/Tv ratio, chromosome/FILTER/FLAG charts, sorting, and filtering.
-- SeqLens Pro one-time Polar.sh licensing (with 14-day offline HPC grace window), multi-condition filtering, deep streaming scan, sequence reverse-complement/translation, and TSV/JSON/HTML QC report exports.
+- Initial public release for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM.

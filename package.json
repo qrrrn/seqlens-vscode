@@ -1,12 +1,15 @@
 {
   "name": "seqlens-genomics",
   "displayName": "SeqLens Genomics Inspector",
-  "description": "Local-first inspector for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM (.gz) files with syntax highlighting and QC charts.",
-  "version": "1.0.0",
+  "description": "Local-first inspector for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM (.gz/.bgz) files with syntax highlighting and QC charts.",
+  "version": "1.1.0",
   "publisher": "seqlens-tools",
   "license": "MIT",
   "icon": "media/icon.png",
   "qna": false,
+  "extensionKind": [
+    "workspace"
+  ],
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -107,16 +110,29 @@
         "priority": "default",
         "selector": [
           { "filenamePattern": "*.fasta.gz" },
+          { "filenamePattern": "*.fasta.bgz" },
           { "filenamePattern": "*.fa.gz" },
+          { "filenamePattern": "*.fa.bgz" },
           { "filenamePattern": "*.fna.gz" },
+          { "filenamePattern": "*.ffn.gz" },
           { "filenamePattern": "*.faa.gz" },
+          { "filenamePattern": "*.frn.gz" },
           { "filenamePattern": "*.fastq.gz" },
+          { "filenamePattern": "*.fastq.bgz" },
           { "filenamePattern": "*.fq.gz" },
+          { "filenamePattern": "*.fq.bgz" },
           { "filenamePattern": "*.vcf.gz" },
+          { "filenamePattern": "*.vcf.bgz" },
           { "filenamePattern": "*.bed.gz" },
+          { "filenamePattern": "*.bed.bgz" },
+          { "filenamePattern": "*.bedgraph.gz" },
+          { "filenamePattern": "*.narrowPeak.gz" },
+          { "filenamePattern": "*.broadPeak.gz" },
           { "filenamePattern": "*.gff.gz" },
           { "filenamePattern": "*.gff3.gz" },
+          { "filenamePattern": "*.gff3.bgz" },
           { "filenamePattern": "*.gtf.gz" },
+          { "filenamePattern": "*.gtf.bgz" },
           { "filenamePattern": "*.sam.gz" }
         ]
       }
@@ -151,7 +167,7 @@
       "explorer/context": [
         {
           "command": "seqlens.openInspector",
-          "when": "resourceFilename =~ /\\.(fasta|fa|fna|faa|fastq|fq|vcf|bed|gff|gff3|gtf|sam)(\\.gz)?$/i",
+          "when": "resourceFilename =~ /\\.(fasta|fa|fna|ffn|faa|frn|fastq|fq|vcf|bed|bedgraph|narrowPeak|broadPeak|gff|gff3|gtf|sam)(\\.(gz|bgz))?$/i",
           "group": "navigation"
         }
       ]
@@ -164,7 +180,7 @@
           "default": 200,
           "minimum": 50,
           "maximum": 200,
-          "description": "Maximum records loaded in Free mode (Pro unlocks up to 50,000 streamed records & full-file QC)."
+          "description": "Maximum records loaded in Free mode (Pro unlocks up to 50,000 streamed table rows & 250,000-record QC)."
         },
         "seqlens.proRecordLimit": {
           "type": "number",
