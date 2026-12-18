@@ -3,17 +3,10 @@
   "displayName": "SeqLens — FASTA, FASTQ, VCF, BED, GFF3 & SAM Inspector (.gz)",
   "description": "Local-first bioinformatics workbench for VS Code & Remote-SSH: syntax highlighting, streaming .gz preview, Phred/N50/TsTv QC charts, filtering & export. Zero cloud upload.",
   "version": "1.0.0",
-  "publisher": "seqlens-bio",
+  "publisher": "seqlens-tools",
   "license": "MIT",
   "icon": "media/icon.png",
-  "homepage": "https://seqlens-bio.github.io/seqlens-vscode/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/seqlens-bio/seqlens-vscode.git"
-  },
-  "bugs": {
-    "url": "https://github.com/seqlens-bio/seqlens-vscode/issues"
-  },
+  "qna": false,
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -193,7 +186,7 @@
         },
         "seqlens.checkoutUrl": {
           "type": "string",
-          "default": "https://polar.sh/seqlens-bio",
+          "default": "https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI",
           "description": "Polar.sh checkout URL for SeqLens Pro lifetime license."
         }
       }
@@ -203,7 +196,7 @@
     "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --outfile=dist/extension.js --external:vscode --sourcemap",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "package": "npm run build && vsce package --no-dependencies",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {

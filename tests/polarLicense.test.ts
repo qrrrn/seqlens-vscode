@@ -89,6 +89,7 @@ test("PolarLicenseManager refuses activation when placeholder org ID is unconfig
   const mgr = new PolarLicenseManager({
     storage: createMemoryStorage(),
     machineId: "dev-box",
+    orgId: "REPLACE_WITH_YOUR_POLAR_ORGANIZATION_ID",
   });
   const res = await mgr.activate("SEQLENS-ANY");
   assert.equal(res.isPro, false);

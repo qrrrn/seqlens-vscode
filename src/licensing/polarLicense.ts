@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 
 export const DEFAULT_POLAR_API_BASE = "https://api.polar.sh/v1/customer-portal/license-keys";
-/** Replace with your real Polar.sh Organization ID (Settings -> Identifiers) before publishing Pro. */
-export const DEFAULT_POLAR_ORG_ID = "REPLACE_WITH_YOUR_POLAR_ORGANIZATION_ID";
+/** Polar.sh Organization ID for seqlens-tools (Settings -> Identifiers). */
+export const DEFAULT_POLAR_ORG_ID = "09a2d753-04fb-4b9b-ab66-62e61ee00a0d";
 export const OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days offline grace for HPC / air-gapped work
 
 export interface LicenseCache {

@@ -21,7 +21,10 @@ function createLicenseManager(context: vscode.ExtensionContext): PolarLicenseMan
 }
 
 function getCheckoutUrl(): string {
-  return vscode.workspace.getConfiguration("seqlens").get<string>("checkoutUrl") || "https://polar.sh/seqlens-bio";
+  return (
+    vscode.workspace.getConfiguration("seqlens").get<string>("checkoutUrl") ||
+    "https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI"
+  );
 }
 
 async function promptProUpgrade(featureName: string): Promise<void> {
