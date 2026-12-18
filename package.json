@@ -1,12 +1,12 @@
 {
   "name": "seqlens-genomics",
   "displayName": "SeqLens Genomics Inspector",
-  "description": "Local-first inspector for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM (.gz/.bgz) files with syntax highlighting and QC charts.",
-  "version": "1.1.1",
+  "description": "Open .fastq.gz, .vcf.gz, FASTA, BED, GFF/GTF and SAM files in VS Code: streaming QC charts (Phred, N50, Ts/Tv), syntax highlighting, 100% local, works over Remote-SSH.",
+  "version": "1.2.0",
   "publisher": "seqlens-tools",
   "license": "MIT",
   "icon": "media/icon.png",
-  "qna": false,
+  "qna": "marketplace",
   "extensionKind": [
     "workspace"
   ],
@@ -15,14 +15,40 @@
   },
   "categories": [
     "Data Science",
-    "Visualization"
+    "Visualization",
+    "Programming Languages"
   ],
   "keywords": [
     "bioinformatics",
     "genomics",
     "fasta",
     "fastq",
-    "vcf"
+    "vcf",
+    "bed",
+    "gff3",
+    "gtf",
+    "sam",
+    "ngs",
+    "sequencing",
+    "qc",
+    "fastqc",
+    "phred",
+    "n50",
+    "variant",
+    "gzip",
+    "bgzip",
+    "hpc",
+    "remote-ssh",
+    "dna",
+    "protein",
+    "illumina",
+    "nanopore",
+    "pacbio",
+    "biology",
+    "genome",
+    "rna-seq",
+    "chip-seq",
+    "viewer"
   ],
   "activationEvents": [
     "onLanguage:fasta",
@@ -133,7 +159,16 @@
           { "filenamePattern": "*.gff3.bgz" },
           { "filenamePattern": "*.gtf.gz" },
           { "filenamePattern": "*.gtf.bgz" },
-          { "filenamePattern": "*.sam.gz" }
+          { "filenamePattern": "*.sam.gz" },
+          { "filenamePattern": "*.sam.bgz" },
+          { "filenamePattern": "*.fna.bgz" },
+          { "filenamePattern": "*.ffn.bgz" },
+          { "filenamePattern": "*.faa.bgz" },
+          { "filenamePattern": "*.frn.bgz" },
+          { "filenamePattern": "*.bedgraph.bgz" },
+          { "filenamePattern": "*.narrowPeak.bgz" },
+          { "filenamePattern": "*.broadPeak.bgz" },
+          { "filenamePattern": "*.gff.bgz" }
         ]
       }
     ],

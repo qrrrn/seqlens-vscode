@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import os from "node:os";
 import path from "node:path";
 import { parseBioFile, reverseComplement, translateSixFrames } from "./parsers/bioParsers.js";
 import { extractFullSequenceById } from "./parsers/streamReader.js";
@@ -287,7 +288,7 @@ export function activate(context: vscode.ExtensionContext): void {
         ignoreFocusOut: true,
       });
       if (!key) return;
-      const res = await licenseManager.activate(key, `VS Code (${process.platform})`);
+      const res = await licenseManager.activate(key, `VS Code (${process.platform}, ${os.hostname()})`);
       if (res.isPro) {
         vscode.window.showInformationMessage(res.message);
         await refreshOpenPanels();

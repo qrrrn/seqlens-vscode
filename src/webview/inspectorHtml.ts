@@ -527,14 +527,20 @@ export function renderInspectorWebviewHtml(opts: {
     const q = (filterInput.value || "").trim();
     const looksPro = PRO_SYNTAX_RE.test(q) || REGION_RE.test(q);
     proHint.classList.toggle("visible", !payload.isPro && looksPro);
+    const matchesQuery = (r) => q.split("||").map(b => b.trim()).filter(Boolean)
+      .some(br => br.split("&&").map(a => a.trim()).filter(Boolean).every(a => evalAtom(r, a)));
 
     if (!q) {
       currentRows = payload.rows.slice();
     } else if (payload.isPro && looksPro) {
-      const orBranches = q.split("||").map(b => b.trim()).filter(Boolean);
-      currentRows = payload.rows.filter(r =>
-        orBranches.some(br => br.split("&&").map(a => a.trim()).filter(Boolean).every(a => evalAtom(r, a)))
-      );
+      currentRows = payload.rows.filter(matchesQuery);
+    } else if (looksPro) {
+      // Free mode: substring-matching "qual>=30" blanked the table. Keep all rows and show the
+      // real match count as the Pro teaser instead.
+      currentRows = payload.rows.slice();
+      const hits = payload.rows.filter(matchesQuery).length;
+      proHint.textContent = hits + " / " + payload.rows.length + " rows match “" + q +
+        "”. Unlock SeqLens Pro to filter, query whole files and export these rows.";
     } else {
       const needle = q.toLowerCase();
       currentRows = payload.rows.filter(r =>

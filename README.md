@@ -1,34 +1,51 @@
 # SeqLens Genomics Inspector
 
-A fast, **100% local-first bioinformatics workbench** for VS Code and **Remote-SSH HPC clusters**.
-Open `.fastq.gz`, `.vcf.gz`, `.fasta.gz`, `.bed.gz`, `.gff3.gz`, `.gtf.gz`, and `.sam` files directly in VS Code with **zero cloud upload**, **O(1) streaming memory**, syntax highlighting, and interactive QC charts.
+**Open `.fastq.gz`, `.vcf.gz` and other sequencing files directly in VS Code — with QC charts, in seconds, without leaving your editor or your HPC session.**
 
-## Supported Formats (Plain & `.gz` / `.bgz`)
-| Format | Extensions | Syntax Highlighting | Streaming QC & Visual Inspector |
-| :--- | :--- | :---: | :--- |
-| **FASTA** | `.fasta`, `.fa`, `.fna`, `.faa` (+ `.gz`) | Yes | N50 / L50, GC%, min/median/max length, length histogram, DNA/protein detection |
-| **FASTQ** | `.fastq`, `.fq` (+ `.gz`) | Yes | Phred+33 mean Q, Q20% & Q30% rates, per-base quality SVG curve, GC% |
-| **VCF** | `.vcf`, `.vcf.gz` | Yes | `##` metadata, sample list, Ts/Tv ratio, SNP vs Indel, `FILTER` breakdown, parsed `DP` & `AF` |
-| **BED** | `.bed`, `.narrowPeak`, `.broadPeak` (+ `.gz`) | Yes | Total span, interval length stats, chromosome & strand distribution |
-| **GFF3 / GTF** | `.gff`, `.gff3`, `.gtf` (+ `.gz`) | Yes | Feature type breakdown (`gene`, `exon`, `CDS`), extracted `gene_name` / `ID` |
-| **SAM** | `.sam`, `.sam.gz` | Yes | `@SQ` references, mapped/unmapped/paired/duplicate FLAG breakdown, mean MAPQ |
+- Click a `.fastq.gz` → per-base Phred curve, Q20/Q30 rates, GC% and read-length stats.
+- Click a `.vcf.gz` → Ts/Tv ratio, SNP vs indel, `FILTER` breakdown, per-sample `GT`/`DP`/`AF`.
+- Works over **Remote-SSH** on clusters: files are streamed in constant memory, nothing is uploaded.
+- Also runs in **Cursor, VSCodium, Positron** and `code-server` (via Open VSX).
 
-## Free vs. SeqLens Pro (€29 One-Time Lifetime License)
-- **Free (forever):**
-  - Syntax highlighting for all 6 formats
-  - Instant `.gz` Custom Editor & streaming preview (up to 200 records)
-  - Summary KPI cards, inline SVG QC charts, text search, and column sorting
-- **SeqLens Pro (€29 one-time, no subscription):**
-  - **Deep Streaming Scan:** up to 50,000 table rows & 250,000-record streaming QC stats in constant memory
-  - **Multi-Condition Query Bar:** e.g. `qual>=30 && filter==PASS && dp>=20` or `meanQ>=30 && length>=100`
-  - **One-Click Local Exports:** filtered **TSV**, **JSON**, and standalone **Publication-Ready HTML QC Reports**
-  - **Sequence Utilities:** instant Reverse-Complement & Frame-1 DNA translation
-  - **14-Day Offline Grace Window:** works seamlessly on air-gapped or flaky HPC Remote-SSH clusters
+**[Get SeqLens Pro — €29 one-time, no subscription →](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI)**
 
-## Privacy Guarantee (HIPAA / GDPR Safe)
-All parsing, filtering, charting, and exporting runs **100% locally** inside your VS Code or Remote-SSH host. No biological sequences, patient VCFs, or filenames ever leave your machine. Only Pro license key activation/validation communicates with `api.polar.sh`.
+## Free vs. Pro
+
+| | Free (forever) | **Pro — €29 one-time** |
+| :--- | :---: | :---: |
+| Syntax highlighting for FASTA, FASTQ, VCF, BED, GFF3/GTF, SAM | ✓ | ✓ |
+| Open `.gz` / `.bgz` files with one click | ✓ | ✓ |
+| QC summary cards & SVG charts | first 200 records | **250,000 records, constant memory** |
+| Table preview, text search, sorting | 200 rows | **50,000 rows** |
+| Expression queries: `qual>=30 && filter==PASS && dp>=20`, `meanQ>=30 && length>=100` | match count only | ✓ |
+| Genomic region filter: `chr1:100000-200000` | match count only | ✓ |
+| Export filtered rows to **TSV / JSON** | — | ✓ |
+| Standalone **HTML QC report** (share with your PI or attach to a lab notebook) | — | ✓ |
+| Reverse-complement & **6-frame translation** of any FASTA record | — | ✓ |
+| 14-day offline grace period (air-gapped / flaky HPC nodes) | — | ✓ |
+
+Activate with **`SeqLens: Activate Pro License Key`**; manage your activated machines in the Polar customer portal.
+
+## Supported Formats (plain, `.gz` and BGZF `.bgz`)
+
+| Format | Extensions | Streaming QC |
+| :--- | :--- | :--- |
+| **FASTQ** | `.fastq`, `.fq` | Phred+33 / legacy Phred+64 auto-detect, per-base quality curve, Q20/Q30 %, GC%, long-read (PacBio HiFi, ONT) binning |
+| **VCF** | `.vcf` | `##` metadata, samples, Ts/Tv, SNP/indel/MNP/SV, `FILTER`, `DP`/`AF`, multi-sample `GT` |
+| **FASTA** | `.fasta`, `.fa`, `.fna`, `.ffn`, `.faa`, `.frn` | N50/L50, GC%, length histogram, DNA vs. protein detection |
+| **BED** | `.bed`, `.bedgraph`, `.narrowPeak`, `.broadPeak` | total span, interval lengths, chromosome & strand distribution |
+| **GFF3 / GTF** | `.gff`, `.gff3`, `.gtf` | feature types (`gene`, `exon`, `CDS`), `gene_name` / `ID` |
+| **SAM** | `.sam` | `@SQ` references, mapped/unmapped/paired/duplicate FLAGs, mean MAPQ |
+
+Truncated BGZF files (missing EOF block) and corrupt gzip streams are reported instead of silently showing partial data.
 
 ## Usage
-1. Click any `.fastq.gz`, `.vcf.gz`, `.fasta.gz`, `.bed.gz`, `.gff3.gz`, `.gtf.gz`, or `.sam.gz` file in the Explorer to open the streaming Inspector directly.
-2. For plain-text genomics files, click the **Microscope** icon in the editor title bar or run **`SeqLens: Open Genomics Inspector`** from the Command Palette.
-3. To unlock Pro, run **`SeqLens: Activate Pro License Key`** and paste your Polar.sh license key.
+1. Click any compressed genomics file (e.g. `.fastq.gz`, `.vcf.gz`) in the Explorer — the Inspector opens directly.
+2. For plain-text files, click the **microscope** icon in the editor title bar or run **`SeqLens: Open Genomics Inspector`**.
+3. Type a query into the filter bar, e.g. `QUAL>=30 && FILTER==PASS` or `chr1:100-500`.
+
+## Privacy (GDPR / HIPAA friendly)
+All parsing, charting and exporting runs **locally** in VS Code or on your Remote-SSH host. No sequences, variants or file names leave the machine. Only Pro license activation contacts `api.polar.sh`.
+
+## Questions & feedback
+Use the **Q&A** tab on the Marketplace page — feature requests from real pipelines get prioritized.

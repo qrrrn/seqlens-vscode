@@ -340,7 +340,14 @@ async function parseFastq(filePath: string, opts: ParseOptions): Promise<ParsedF
     if (phredOffset !== null) return;
     if (maxAscii === 0) {
       phredOffset = 33;
-    } else if (minAscii >= 59 && maxAscii > 74) {
+    } else if (
+      minAscii >= 59 &&
+      maxAscii > 74 &&
+      // PacBio HiFi is Phred+33 with Q up to 93 (ASCII 126) and often no base below Q26, which
+      // used to be misread as Phred+64. Legacy Phred+64 never exceeds ASCII 104 or short reads.
+      maxAscii <= 104 &&
+      buffered.every((r) => r.len <= 300)
+    ) {
       phredOffset = 64;
       if (minAscii < 64) {
         warnings.push("Detected legacy Solexa / Phred+64 quality encoding (ASCII 59–104); adjusted offset to 64.");

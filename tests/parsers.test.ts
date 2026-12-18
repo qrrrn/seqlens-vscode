@@ -108,6 +108,12 @@ test("FASTQ.gz: Phred+33, @/+ inside quality strings, Phred+64 auto-detect, long
     assert.equal(rep64.rows[0].q30Pct, 20);
     assert.ok(rep64.warnings.some((w) => /Phred\+64/i.test(w)));
 
+    // 2b. PacBio HiFi Phred+33 with no base below Q26 and Q93 ('~') must NOT be read as Phred+64
+    const hifi = path.join(dir, "hifi.fastq");
+    fs.writeFileSync(hifi, `@m64011/1/ccs\n${"ACGT".repeat(400)}\n+\n${"~".repeat(800)}${"A".repeat(800)}\n`);
+    const repHifi = await parseBioFile(hifi, { rowLimit: 100, qcLimit: 1000 });
+    assert.doesNotMatch(repHifi.headerMeta.Encoding, /Phred\+64/);
+    assert.equal(repHifi.rows[0].q30Pct, 100); // "~" = Q93, "A" = Q32 (Phred+64 would make "A" Q1)
     // 3. Long-read PacBio/ONT (2,000 bp) switches to normalized 0-100% bins
     const longFq = path.join(dir, "ont.fastq");
     fs.writeFileSync(longFq, `@ont1\n${"ACGT".repeat(500)}\n+\n${"I".repeat(2000)}\n`);
