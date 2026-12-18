@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "VCF",
+  "scopeName": "source.vcf",
+  "patterns": [
+    {
+      "name": "comment.line.meta.vcf",
+      "match": "^(##)([A-Za-z0-9_]+)=(.*)$",
+      "captures": {
+        "1": { "name": "punctuation.definition.comment.vcf" },
+        "2": { "name": "keyword.other.meta.vcf" },
+        "3": { "name": "string.unquoted.meta.vcf" }
+      }
+    },
+    { "name": "markup.heading.header.vcf", "match": "^#CHROM\\t.*$" },
+    { "name": "string.quoted.pass.vcf", "match": "\\tPASS\\t" },
+    { "name": "invalid.illegal.filter.vcf", "match": "\\t(LowQual|FAIL|q10|s50)\\t" },
+    { "name": "constant.numeric.coord.vcf", "match": "\\b\\d+(\\.\\d+)?\\b" },
+    { "name": "entity.name.tag.info.vcf", "match": "\\b[A-Z][A-Z0-9_]*(?==)" }
+  ]
+}

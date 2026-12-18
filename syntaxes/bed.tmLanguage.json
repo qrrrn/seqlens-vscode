@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "BED",
+  "scopeName": "source.bed",
+  "patterns": [
+    { "name": "comment.line.header.bed", "match": "^(track|browser|#).*$" },
+    {
+      "match": "^(\\S+)\\t(\\d+)\\t(\\d+)",
+      "captures": {
+        "1": { "name": "entity.name.type.chrom.bed" },
+        "2": { "name": "constant.numeric.start.bed" },
+        "3": { "name": "constant.numeric.end.bed" }
+      }
+    },
+    { "name": "keyword.operator.strand.bed", "match": "\\t[+-]\\b" }
+  ]
+}

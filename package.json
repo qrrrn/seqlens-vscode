@@ -1,0 +1,217 @@
+{
+  "name": "seqlens-genomics",
+  "displayName": "SeqLens — FASTA, FASTQ, VCF, BED, GFF3 & SAM Inspector (.gz)",
+  "description": "Local-first bioinformatics workbench for VS Code & Remote-SSH: syntax highlighting, streaming .gz preview, Phred/N50/TsTv QC charts, filtering & export. Zero cloud upload.",
+  "version": "1.0.0",
+  "publisher": "seqlens-bio",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "homepage": "https://seqlens-bio.github.io/seqlens-vscode/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/seqlens-bio/seqlens-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/seqlens-bio/seqlens-vscode/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Data Science",
+    "Visualization",
+    "Programming Languages",
+    "Formatters"
+  ],
+  "keywords": [
+    "bioinformatics",
+    "genomics",
+    "fasta",
+    "fastq",
+    "vcf",
+    "bed",
+    "gff3",
+    "gtf",
+    "sam",
+    "gzip",
+    "biosyntax",
+    "sequencing",
+    "hpc",
+    "remote-ssh"
+  ],
+  "activationEvents": [
+    "onLanguage:fasta",
+    "onLanguage:fastq",
+    "onLanguage:vcf",
+    "onLanguage:bed",
+    "onLanguage:gff",
+    "onLanguage:sam",
+    "onCustomEditor:seqlens.gzInspector",
+    "onCommand:seqlens.openInspector",
+    "onCommand:seqlens.activateLicense",
+    "onCommand:seqlens.deactivateLicense",
+    "onCommand:seqlens.licenseStatus"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "fasta",
+        "aliases": ["FASTA", "fasta"],
+        "extensions": [".fasta", ".fa", ".fna", ".ffn", ".faa", ".frn"]
+      },
+      {
+        "id": "fastq",
+        "aliases": ["FASTQ", "fastq"],
+        "extensions": [".fastq", ".fq"]
+      },
+      {
+        "id": "vcf",
+        "aliases": ["VCF (Variant Call Format)", "vcf"],
+        "extensions": [".vcf"]
+      },
+      {
+        "id": "bed",
+        "aliases": ["BED (Genomic Intervals)", "bed"],
+        "extensions": [".bed", ".bedgraph", ".narrowPeak", ".broadPeak"]
+      },
+      {
+        "id": "gff",
+        "aliases": ["GFF3 / GTF", "gff", "gtf"],
+        "extensions": [".gff", ".gff3", ".gtf"]
+      },
+      {
+        "id": "sam",
+        "aliases": ["SAM (Sequence Alignment)", "sam"],
+        "extensions": [".sam"]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "fasta",
+        "scopeName": "source.fasta",
+        "path": "./syntaxes/fasta.tmLanguage.json"
+      },
+      {
+        "language": "fastq",
+        "scopeName": "source.fastq",
+        "path": "./syntaxes/fastq.tmLanguage.json"
+      },
+      {
+        "language": "vcf",
+        "scopeName": "source.vcf",
+        "path": "./syntaxes/vcf.tmLanguage.json"
+      },
+      {
+        "language": "bed",
+        "scopeName": "source.bed",
+        "path": "./syntaxes/bed.tmLanguage.json"
+      },
+      {
+        "language": "gff",
+        "scopeName": "source.gff",
+        "path": "./syntaxes/gff.tmLanguage.json"
+      },
+      {
+        "language": "sam",
+        "scopeName": "source.sam",
+        "path": "./syntaxes/sam.tmLanguage.json"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "seqlens.gzInspector",
+        "displayName": "SeqLens Genomics Inspector",
+        "priority": "default",
+        "selector": [
+          { "filenamePattern": "*.fasta.gz" },
+          { "filenamePattern": "*.fa.gz" },
+          { "filenamePattern": "*.fna.gz" },
+          { "filenamePattern": "*.faa.gz" },
+          { "filenamePattern": "*.fastq.gz" },
+          { "filenamePattern": "*.fq.gz" },
+          { "filenamePattern": "*.vcf.gz" },
+          { "filenamePattern": "*.bed.gz" },
+          { "filenamePattern": "*.gff.gz" },
+          { "filenamePattern": "*.gff3.gz" },
+          { "filenamePattern": "*.gtf.gz" },
+          { "filenamePattern": "*.sam.gz" }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "seqlens.openInspector",
+        "title": "SeqLens: Open Genomics Inspector",
+        "icon": "$(microscope)"
+      },
+      {
+        "command": "seqlens.activateLicense",
+        "title": "SeqLens: Activate Pro License Key"
+      },
+      {
+        "command": "seqlens.deactivateLicense",
+        "title": "SeqLens: Deactivate Pro License Key"
+      },
+      {
+        "command": "seqlens.licenseStatus",
+        "title": "SeqLens: Show License & Privacy Status"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "seqlens.openInspector",
+          "when": "editorLangId == fasta || editorLangId == fastq || editorLangId == vcf || editorLangId == bed || editorLangId == gff || editorLangId == sam",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "seqlens.openInspector",
+          "when": "resourceFilename =~ /\\.(fasta|fa|fna|faa|fastq|fq|vcf|bed|gff|gff3|gtf|sam)(\\.gz)?$/i",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SeqLens Genomics Inspector",
+      "properties": {
+        "seqlens.freeRecordLimit": {
+          "type": "number",
+          "default": 200,
+          "minimum": 50,
+          "maximum": 200,
+          "description": "Maximum records loaded in Free mode (Pro unlocks up to 50,000 streamed records & full-file QC)."
+        },
+        "seqlens.proRecordLimit": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 200,
+          "maximum": 50000,
+          "description": "Maximum table rows loaded per scan in Pro mode (QC stats always stream across up to 250,000 records)."
+        },
+        "seqlens.checkoutUrl": {
+          "type": "string",
+          "default": "https://polar.sh/seqlens-bio",
+          "description": "Polar.sh checkout URL for SeqLens Pro lifetime license."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --outfile=dist/extension.js --external:vscode --sourcemap",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "package": "npm run build && vsce package --no-dependencies",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.3.2",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

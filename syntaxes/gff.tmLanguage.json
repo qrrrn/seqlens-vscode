@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "GFF3/GTF",
+  "scopeName": "source.gff",
+  "patterns": [
+    { "name": "comment.line.gff", "match": "^#.*$" },
+    {
+      "match": "^(\\S+)\\t(\\S+)\\t(\\S+)\\t(\\d+)\\t(\\d+)",
+      "captures": {
+        "1": { "name": "entity.name.type.seqid.gff" },
+        "2": { "name": "support.type.source.gff" },
+        "3": { "name": "keyword.control.feature.gff" },
+        "4": { "name": "constant.numeric.start.gff" },
+        "5": { "name": "constant.numeric.end.gff" }
+      }
+    },
+    { "name": "variable.parameter.attr.gff", "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?==| \")" },
+    { "name": "string.quoted.double.gff", "match": "\"[^\"]*\"" }
+  ]
+}

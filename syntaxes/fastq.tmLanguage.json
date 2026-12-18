@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "FASTQ",
+  "scopeName": "source.fastq",
+  "patterns": [
+    {
+      "name": "markup.heading.fastq",
+      "match": "^@(\\S+)(.*)$",
+      "captures": {
+        "1": { "name": "entity.name.function.fastq" },
+        "2": { "name": "comment.line.fastq" }
+      }
+    },
+    { "name": "comment.line.plus.fastq", "match": "^\\+.*$" },
+    { "name": "constant.character.base.a.fastq", "match": "(?<=^[ACGTNacgtn]*)[Aa]+" },
+    { "name": "constant.numeric.base.t.fastq", "match": "(?<=^[ACGTNacgtn]*)[Tt]+" },
+    { "name": "string.quoted.base.g.fastq", "match": "(?<=^[ACGTNacgtn]*)[Gg]+" },
+    { "name": "keyword.control.base.c.fastq", "match": "(?<=^[ACGTNacgtn]*)[Cc]+" }
+  ]
+}

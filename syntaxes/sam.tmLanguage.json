@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "SAM",
+  "scopeName": "source.sam",
+  "patterns": [
+    {
+      "name": "comment.line.header.sam",
+      "match": "^(@[A-Z]{2})(.*)$",
+      "captures": {
+        "1": { "name": "keyword.other.header.sam" },
+        "2": { "name": "string.unquoted.header.sam" }
+      }
+    },
+    { "name": "entity.name.tag.cigar.sam", "match": "\\b(\\d+[MIDNSHP=X])+\\b" },
+    { "name": "variable.other.tag.sam", "match": "\\b[A-Za-z][A-Za-z0-9]:[AifZHB]:" },
+    { "name": "constant.numeric.sam", "match": "\\b\\d+\\b" }
+  ]
+}

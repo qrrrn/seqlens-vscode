@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "FASTA",
+  "scopeName": "source.fasta",
+  "patterns": [
+    {
+      "name": "markup.heading.fasta",
+      "match": "^>(\\S+)(.*)$",
+      "captures": {
+        "1": { "name": "entity.name.function.fasta" },
+        "2": { "name": "comment.line.fasta" }
+      }
+    },
+    { "name": "comment.line.semicolon.fasta", "match": "^;.*$" },
+    { "name": "constant.character.base.a.fasta", "match": "[Aa]+" },
+    { "name": "constant.numeric.base.t.fasta", "match": "[TtUu]+" },
+    { "name": "string.quoted.base.g.fasta", "match": "[Gg]+" },
+    { "name": "keyword.control.base.c.fasta", "match": "[Cc]+" },
+    { "name": "invalid.deprecated.base.n.fasta", "match": "[Nn-]+" }
+  ]
+}
