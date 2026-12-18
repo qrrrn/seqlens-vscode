@@ -2,7 +2,7 @@
   "name": "seqlens-genomics",
   "displayName": "SeqLens Genomics Inspector",
   "description": "Open .fastq.gz, .vcf.gz, FASTA, BED, GFF/GTF and SAM files in VS Code: streaming QC charts (Phred, N50, Ts/Tv), syntax highlighting, 100% local, works over Remote-SSH.",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "publisher": "seqlens-tools",
   "license": "MIT",
   "repository": {
@@ -14,7 +14,7 @@
     "url": "https://github.com/qrrrn/seqlens-vscode/issues"
   },
   "icon": "media/icon.png",
-  "qna": "marketplace",
+  "qna": "https://github.com/qrrrn/seqlens-vscode/issues",
   "extensionKind": [
     "workspace"
   ],

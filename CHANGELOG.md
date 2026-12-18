@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.3
+- Questions now go to the GitHub issue tracker, where they are answered fastest.
+
 ## 1.2.2
 - Lab License (15 machines) and USD prices; legal notice in README.
 
