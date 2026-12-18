@@ -1,11 +1,14 @@
 # Changelog
 
+## 1.2.1
+- Public source repository, issue tracker and README screenshot.
+
 ## 1.2.0 — Long-read accuracy & Open VSX
 - **Fix:** PacBio HiFi FASTQ (Phred+33, Q up to 93) was misdetected as legacy Phred+64, lowering every quality score by 31.
 - **Free mode:** expression and region queries now show the real match count instead of an empty table.
 - **Formats:** `.sam.bgz`, `.gff.bgz`, peak and FASTA-variant `.bgz` files open in the Inspector.
 - **Licensing:** activated machines are labelled with their hostname in the Polar customer portal.
-- Published on **Open VSX** for Cursor, VSCodium, Positron and code-server.
+- Open VSX publishing step for Cursor, VSCodium, Positron and code-server (active once the token is set).
 
 ## 1.1.1 — Automated Trusted Publishing Pipeline
 - Enabled OIDC Trusted Publishing via GitHub Actions for automated, tokenless Marketplace releases.

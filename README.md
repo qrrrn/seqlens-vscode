@@ -5,9 +5,10 @@
 - Click a `.fastq.gz` → per-base Phred curve, Q20/Q30 rates, GC% and read-length stats.
 - Click a `.vcf.gz` → Ts/Tv ratio, SNP vs indel, `FILTER` breakdown, per-sample `GT`/`DP`/`AF`.
 - Works over **Remote-SSH** on clusters: files are streamed in constant memory, nothing is uploaded.
-- Also runs in **Cursor, VSCodium, Positron** and `code-server` (via Open VSX).
 
 **[Get SeqLens Pro — €29 one-time, no subscription →](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI)**
+
+![SeqLens QC report for a gzipped FASTQ: KPI cards, per-base Phred quality curve and read table](https://raw.githubusercontent.com/qrrrn/seqlens-vscode/main/media/screenshots/fastq-qc-report.png)
 
 ## Free vs. Pro
 

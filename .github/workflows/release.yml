@@ -34,7 +34,7 @@ jobs:
         run: npm run package
 
       - name: Publish to VS Code Marketplace via Trusted Publishing (OIDC)
-        run: npx --yes @vscode/vsce@latest publish --packagePath seqlens-genomics-*.vsix --oidc --allow-missing-repository --skip-duplicate
+        run: npx --yes @vscode/vsce@latest publish --packagePath seqlens-genomics-*.vsix --oidc --skip-duplicate
 
       # Cursor, VSCodium, Positron and code-server install from Open VSX, not the VS Code Marketplace.
       # Skipped until the OVSX_PAT repository secret exists.
