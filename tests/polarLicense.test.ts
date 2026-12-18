@@ -125,7 +125,11 @@ test("PolarLicenseManager handles offline activate, activation-limit 403, timeou
     timeoutMs: 60,
     fetchImpl: (async (_u: string | URL, init?: RequestInit) =>
       new Promise<Response>((_res, rej) => {
-        init?.signal?.addEventListener("abort", () => rej(new Error("aborted by timeout")));
+        const keepAlive = setTimeout(() => rej(new Error("mock hang expired")), 5000);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(keepAlive);
+          rej(new Error("aborted by timeout"));
+        });
       })
     ) as unknown as typeof fetch,
   });
