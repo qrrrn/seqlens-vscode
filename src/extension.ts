@@ -20,11 +20,10 @@ function createLicenseManager(context: vscode.ExtensionContext): PolarLicenseMan
   });
 }
 
+const DEFAULT_CHECKOUT_URL = "https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI";
+
 function getCheckoutUrl(): string {
-  return (
-    vscode.workspace.getConfiguration("seqlens").get<string>("checkoutUrl") ||
-    "https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI"
-  );
+  return DEFAULT_CHECKOUT_URL;
 }
 
 async function promptProUpgrade(featureName: string): Promise<void> {

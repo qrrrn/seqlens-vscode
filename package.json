@@ -1,7 +1,7 @@
 {
   "name": "seqlens-genomics",
-  "displayName": "SeqLens — FASTA, FASTQ, VCF, BED, GFF3 & SAM Inspector (.gz)",
-  "description": "Local-first bioinformatics workbench for VS Code & Remote-SSH: syntax highlighting, streaming .gz preview, Phred/N50/TsTv QC charts, filtering & export. Zero cloud upload.",
+  "displayName": "SeqLens Genomics Inspector",
+  "description": "Local-first inspector for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM (.gz) files with syntax highlighting and QC charts.",
   "version": "1.0.0",
   "publisher": "seqlens-tools",
   "license": "MIT",
@@ -12,25 +12,14 @@
   },
   "categories": [
     "Data Science",
-    "Visualization",
-    "Programming Languages",
-    "Formatters"
+    "Visualization"
   ],
   "keywords": [
     "bioinformatics",
     "genomics",
     "fasta",
     "fastq",
-    "vcf",
-    "bed",
-    "gff3",
-    "gtf",
-    "sam",
-    "gzip",
-    "biosyntax",
-    "sequencing",
-    "hpc",
-    "remote-ssh"
+    "vcf"
   ],
   "activationEvents": [
     "onLanguage:fasta",
@@ -182,12 +171,7 @@
           "default": 5000,
           "minimum": 200,
           "maximum": 50000,
-          "description": "Maximum table rows loaded per scan in Pro mode (QC stats always stream across up to 250,000 records)."
-        },
-        "seqlens.checkoutUrl": {
-          "type": "string",
-          "default": "https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI",
-          "description": "Polar.sh checkout URL for SeqLens Pro lifetime license."
+          "description": "Maximum table rows loaded per scan in Pro mode (QC stats stream up to 250,000 records)."
         }
       }
     }

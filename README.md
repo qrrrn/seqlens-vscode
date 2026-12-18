@@ -1,9 +1,7 @@
-# SeqLens — FASTA, FASTQ, VCF, BED, GFF3 & SAM Inspector (`.gz` Ready)
+# SeqLens Genomics Inspector
 
 A fast, **100% local-first bioinformatics workbench** for VS Code and **Remote-SSH HPC clusters**.
-Open huge `.fastq.gz`, `.vcf.gz`, `.fasta.gz`, `.bed.gz`, `.gff3.gz`, `.gtf.gz`, and `.sam` files directly in VS Code with **zero cloud upload**, **O(1) streaming memory**, syntax highlighting, and interactive QC charts.
-
-> Built as a modern, actively maintained replacement for legacy syntax-only tools — with full `.gz` streaming and instant visual QC.
+Open `.fastq.gz`, `.vcf.gz`, `.fasta.gz`, `.bed.gz`, `.gff3.gz`, `.gtf.gz`, and `.sam` files directly in VS Code with **zero cloud upload**, **O(1) streaming memory**, syntax highlighting, and interactive QC charts.
 
 ## Supported Formats (Plain & `.gz` / `.bgz`)
 | Format | Extensions | Syntax Highlighting | Streaming QC & Visual Inspector |
