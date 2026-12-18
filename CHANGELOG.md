@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1 — Automated Trusted Publishing Pipeline
+- Enabled OIDC Trusted Publishing via GitHub Actions for automated, tokenless Marketplace releases.
+
 ## 1.1.0 — Hardening & Production Bioinformatics Accuracy
 - **Charts & CSP:** Replaced inline-style bars with pure SVG bar charts so strict Webview CSP renders accurate bar proportions across all themes; added SVG Phred Q20/Q30 line charts to standalone HTML QC reports.
 - **Grammars:** Rewrote FASTQ TextMate grammar without variable-length lookbehinds (fixes VS Code Oniguruma highlighting), fixed BED strand & space-delimited highlighting, SAM CIGAR `=` highlighting, and VCF compound filters.

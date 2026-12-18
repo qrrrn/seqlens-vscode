@@ -2,7 +2,7 @@
   "name": "seqlens-genomics",
   "displayName": "SeqLens Genomics Inspector",
   "description": "Local-first inspector for FASTA, FASTQ, VCF, BED, GFF3/GTF, and SAM (.gz/.bgz) files with syntax highlighting and QC charts.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publisher": "seqlens-tools",
   "license": "MIT",
   "icon": "media/icon.png",
