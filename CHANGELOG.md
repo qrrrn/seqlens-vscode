@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Lab License (15 machines) and USD prices; legal notice in README.
+
 ## 1.2.1
 - Public source repository, issue tracker and README screenshot.
 

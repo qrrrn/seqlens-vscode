@@ -6,7 +6,7 @@
 - Click a `.vcf.gz` → Ts/Tv ratio, SNP vs indel, `FILTER` breakdown, per-sample `GT`/`DP`/`AF`.
 - Works over **Remote-SSH** on clusters: files are streamed in constant memory, nothing is uploaded.
 
-**[Get SeqLens Pro — €29 one-time, no subscription →](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI)**
+**[Get SeqLens Pro — €29 / $29 one-time, no subscription →](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI)** · Whole lab? **[Lab License — €99 / $99 for 15 machines →](https://buy.polar.sh/polar_cl_dS2uiMr4FWS27Bqn9xCH9gBoFeB3ugxGzaEEC2NyEwl)**
 
 ![SeqLens QC report for a gzipped FASTQ: KPI cards, per-base Phred quality curve and read table](https://raw.githubusercontent.com/qrrrn/seqlens-vscode/main/media/screenshots/fastq-qc-report.png)
 
@@ -26,6 +26,13 @@
 | 14-day offline grace period (air-gapped / flaky HPC nodes) | — | ✓ |
 
 Activate with **`SeqLens: Activate Pro License Key`**; manage your activated machines in the Polar customer portal.
+
+| License | Price (one-time) | Machines |
+| :--- | :---: | :---: |
+| [Pro](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI) | €29 / $29 | 3 |
+| [Lab](https://buy.polar.sh/polar_cl_dS2uiMr4FWS27Bqn9xCH9gBoFeB3ugxGzaEEC2NyEwl) — one invoice for your group or core facility | €99 / $99 | 15 |
+
+Polar.sh is the merchant of record and issues a VAT-compliant invoice, so purchases work with university and company credit cards.
 
 ## Supported Formats (plain, `.gz` and BGZF `.bgz`)
 
@@ -49,4 +56,5 @@ Truncated BGZF files (missing EOF block) and corrupt gzip streams are reported i
 All parsing, charting and exporting runs **locally** in VS Code or on your Remote-SSH host. No sequences, variants or file names leave the machine. Only Pro license activation contacts `api.polar.sh`.
 
 ## Questions & feedback
-Use the **Q&A** tab on the Marketplace page — feature requests from real pipelines get prioritized.
+Use the **Q&A** tab on the Marketplace page or [open an issue](https://github.com/qrrrn/seqlens-vscode/issues) — feature requests from real pipelines get prioritized.
+
