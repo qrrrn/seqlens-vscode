@@ -1,0 +1,37 @@
+name: Release SeqLens to VS Code Marketplace
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: Test, Package & Publish (OIDC Trusted Publishing)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run typecheck, tests & bundle
+        run: npm run check
+
+      - name: Package VSIX
+        run: npm run package
+
+      - name: Publish to VS Code Marketplace via Trusted Publishing (OIDC)
+        run: npx --yes @vscode/vsce@latest publish --packagePath seqlens-genomics-*.vsix --oidc
