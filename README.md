@@ -50,4 +50,3 @@ All parsing, charting and exporting runs **locally** in VS Code or on your Remot
 
 ## Questions & feedback
 Use the **Q&A** tab on the Marketplace page or [open an issue](https://github.com/qrrrn/seqlens-vscode/issues) — feature requests from real pipelines get prioritized.
-

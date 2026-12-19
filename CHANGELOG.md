@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- README: removed the legal notice (free, non-commercial project).
+
 ## 1.3.0
 - Free and open source: every former Pro feature is included, no license key, no network requests.
 
