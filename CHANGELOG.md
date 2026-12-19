@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.6
+- Also published on Open VSX (VSCodium, Cursor, Windsurf, Gitpod).
+
 ## 1.2.5
 - Licenses stay active when a university proxy or firewall answers instead of Polar; offline, file opens no longer wait 6 s each.
 - BED/bedGraph region filters no longer match the adjacent interval; VCF GT column names its sample.
