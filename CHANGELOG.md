@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.0
+- Free and open source: every former Pro feature is included, no license key, no network requests.
+
 ## 1.2.6
 - Also published on Open VSX (VSCodium, Cursor, Windsurf, Gitpod).
 

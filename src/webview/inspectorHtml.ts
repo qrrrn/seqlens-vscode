@@ -106,9 +106,8 @@ export function renderErrorWebviewHtml(title: string, message: string): string {
 
 export function renderInspectorWebviewHtml(opts: {
   report: ParsedFileReport;
-  isPro: boolean;
 }): string {
-  const { report, isPro } = opts;
+  const { report } = opts;
   const nonce = crypto.randomBytes(16).toString("base64");
   const aliases = buildColumnAliasMap(report.columns);
 
@@ -118,7 +117,6 @@ export function renderInspectorWebviewHtml(opts: {
     columns: report.columns,
     aliases,
     rows: report.rows,
-    isPro,
   }).replace(/</g, "\\u003c");
 
   const metaPills = Object.entries(report.headerMeta)
@@ -141,9 +139,7 @@ export function renderInspectorWebviewHtml(opts: {
 
   const showSeqActions = (report.format === "fasta" || report.format === "fastq") && !report.isProtein;
 
-  const formatHint = !isPro
-    ? "Search text across loaded records (Pro unlocks QUAL>=30, chr1:100-500 filters)..."
-    : report.format === "vcf"
+  const formatHint = report.format === "vcf"
       ? "Filter e.g. QUAL>=30 && FILTER==PASS  or  chr1:1000-50000  or  DP>=20"
       : report.format === "fastq"
         ? "Filter e.g. meanQ>=30 && len>=100"
@@ -190,7 +186,6 @@ export function renderInspectorWebviewHtml(opts: {
     color: var(--vscode-badge-foreground);
     text-transform: uppercase;
   }
-  .badge-pro { background: #0f766e; color: #ecfeff; }
   .badge-gz { background: #1d4ed8; color: #eff6ff; }
   .muted { color: var(--vscode-descriptionForeground); font-size: 12px; }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -257,29 +252,6 @@ export function renderInspectorWebviewHtml(opts: {
   .bar-bg { fill: var(--vscode-editor-background); }
   .bar-fg { fill: var(--vscode-charts-blue, #22d3ee); }
   .bar-val { text-align: right; font-family: var(--vscode-editor-font-family); color: var(--vscode-descriptionForeground); }
-  .pro-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    margin-bottom: 12px;
-    background: color-mix(in srgb, var(--vscode-charts-blue, #22d3ee) 10%, var(--vscode-sideBar-background));
-    border: 1px solid color-mix(in srgb, var(--vscode-charts-blue, #22d3ee) 35%, var(--vscode-panel-border));
-  }
-  .pro-actions { display: flex; gap: 8px; }
-  .pro-hint {
-    display: none;
-    margin-bottom: 8px;
-    padding: 7px 11px;
-    border-radius: 6px;
-    font-size: 12px;
-    background: var(--vscode-inputValidation-infoBackground, rgba(34, 211, 238, 0.12));
-    border: 1px solid var(--vscode-inputValidation-infoBorder, #22d3ee);
-  }
-  .pro-hint.visible { display: block; }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -367,11 +339,7 @@ export function renderInspectorWebviewHtml(opts: {
       <h1>${escapeHtml(report.fileName)}</h1>
       <span class="badge">${escapeHtml(report.format)}</span>
       ${report.isBgzf ? '<span class="badge badge-gz">bgzip stream</span>' : report.isGzipped ? '<span class="badge badge-gz">gzip stream</span>' : ""}
-      <span class="badge ${isPro ? "badge-pro" : ""}">${isPro ? "Pro Active" : "Free Mode"}</span>
       <span class="muted">${formatBytes(report.fileSizeBytes)} • ${report.elapsedMs} ms • 100% local (zero cloud upload)</span>
-    </div>
-    <div>
-      ${!isPro ? `<button id="btnActivate">Activate Pro Key</button>` : ""}
     </div>
   </div>
 
@@ -384,30 +352,15 @@ export function renderInspectorWebviewHtml(opts: {
     ${report.secondaryChart ? renderChartHtml(report.secondaryChart) : ""}
   </div>
 
-  ${
-    !isPro
-      ? `<div class="pro-bar">
-          <div>
-            <strong>Need deep streaming (50k rows / 250k QC), expression &amp; region filters (<code>QUAL&gt;=30 &amp;&amp; FILTER==PASS</code>, <code>chr1:100-500</code>), or TSV/HTML QC reports?</strong>
-            <div class="muted">One-time €29 lifetime license via Polar.sh — works on Remote-SSH HPC clusters, offline for up to 14 days between license checks.</div>
-          </div>
-          <div class="pro-actions">
-            <button class="primary" id="btnBuyPro">Get SeqLens Pro (€29)</button>
-          </div>
-        </div>`
-      : ""
-  }
-
   <div class="toolbar">
     <input type="text" id="filterInput" placeholder="${escapeHtml(formatHint)}" />
     <span class="muted" id="rowCount"></span>
-    <button id="btnExportTsv">${isPro ? "Export TSV" : "Export TSV (Pro)"}</button>
-    <button id="btnExportJson">${isPro ? "Export JSON" : "Export JSON (Pro)"}</button>
-    <button id="btnExportHtml">${isPro ? "HTML QC Report" : "HTML QC Report (Pro)"}</button>
-    ${showSeqActions ? `<button id="btnRevComp">${isPro ? "RevComp & 6-Frame" : "RevComp & 6-Frame (Pro)"}</button>` : ""}
-    ${report.truncatedRows || report.truncatedQc ? `<button id="btnDeepScan">${isPro ? "Rescan 50k" : "Deep Scan (Pro)"}</button>` : ""}
+    <button id="btnExportTsv">Export TSV</button>
+    <button id="btnExportJson">Export JSON</button>
+    <button id="btnExportHtml">HTML QC Report</button>
+    ${showSeqActions ? `<button id="btnRevComp">RevComp &amp; 6-Frame</button>` : ""}
+    ${report.truncatedRows || report.truncatedQc ? `<button id="btnDeepScan">Rescan 50k</button>` : ""}
   </div>
-  <div class="pro-hint" id="proHint">Expression and genomic-region queries (<code>QUAL&gt;=30</code>, <code>FILTER==PASS</code>, <code>chr1:100-500</code>) require <strong>SeqLens Pro</strong>. Showing plain text matches in Free mode.</div>
 
   <div class="table-wrap">
     <table>
@@ -436,7 +389,6 @@ export function renderInspectorWebviewHtml(opts: {
 
   <div class="footer-note">
     Loaded ${report.rows.length.toLocaleString("en-US")} table rows / ${report.totalScannedRecords.toLocaleString("en-US")} scanned records.
-    ${!isPro && (report.truncatedRows || report.truncatedQc) ? "Free mode previews up to 200 records. " : ""}
     All parsing runs locally inside your VS Code / Remote-SSH host — zero biological data leaves your machine.
   </div>
 
@@ -446,7 +398,7 @@ export function renderInspectorWebviewHtml(opts: {
   const payload = ${safeDataJson};
   const PAGE_SIZE = 250;
   const REGION_RE = /^([^:\\s]+):([\\d,]+)(?:-([\\d,]+))?$/;
-  const PRO_SYNTAX_RE = /(>=|<=|!=|==|>|<|~|&&|\\|\\|)/;
+  const EXPR_RE = /(>=|<=|!=|==|>|<|~|&&|\\|\\|)/;
 
   let sortKey = null;
   let sortAsc = true;
@@ -458,7 +410,6 @@ export function renderInspectorWebviewHtml(opts: {
   const tbody = document.getElementById("tbody");
   const filterInput = document.getElementById("filterInput");
   const rowCount = document.getElementById("rowCount");
-  const proHint = document.getElementById("proHint");
   const pageInfo = document.getElementById("pageInfo");
   const selectionInfo = document.getElementById("selectionInfo");
   const btnPrev = document.getElementById("btnPrev");
@@ -478,21 +429,13 @@ export function renderInspectorWebviewHtml(opts: {
 
   function applyFilterAndSort() {
     const q = (filterInput.value || "").trim();
-    const looksPro = PRO_SYNTAX_RE.test(q) || REGION_RE.test(q);
-    proHint.classList.toggle("visible", !payload.isPro && looksPro);
+    const isExpr = EXPR_RE.test(q) || REGION_RE.test(q);
     const matchesQuery = (r) => rowMatchesQuery(r, q, payload.aliases, payload.format);
 
     if (!q) {
       currentRows = payload.rows.slice();
-    } else if (payload.isPro && looksPro) {
+    } else if (isExpr) {
       currentRows = payload.rows.filter(matchesQuery);
-    } else if (looksPro) {
-      // Free mode: substring-matching "qual>=30" blanked the table. Keep all rows and show the
-      // real match count as the Pro teaser instead.
-      currentRows = payload.rows.slice();
-      const hits = payload.rows.filter(matchesQuery).length;
-      proHint.textContent = hits + " / " + payload.rows.length + " rows match “" + q +
-        "”. Unlock SeqLens Pro to filter and export these rows and scan up to 250,000 records.";
     } else {
       const needle = q.toLowerCase();
       currentRows = payload.rows.filter(r =>
@@ -613,12 +556,6 @@ export function renderInspectorWebviewHtml(opts: {
   });
   document.getElementById("btnDeepScan")?.addEventListener("click", () => {
     vscode.postMessage({ type: "deepScan" });
-  });
-  document.getElementById("btnBuyPro")?.addEventListener("click", () => {
-    vscode.postMessage({ type: "openCheckout" });
-  });
-  document.getElementById("btnActivate")?.addEventListener("click", () => {
-    vscode.postMessage({ type: "activateLicense" });
   });
 
   renderTable();

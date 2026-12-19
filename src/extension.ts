@@ -1,68 +1,33 @@
 import * as vscode from "vscode";
-import os from "node:os";
 import path from "node:path";
 import { parseBioFile, reverseComplement, translateSixFrames } from "./parsers/bioParsers.js";
 import { extractFullSequenceById } from "./parsers/streamReader.js";
 import { exportRowsToDelimited, exportRowsToJson, exportStandaloneHtmlReport } from "./parsers/exporter.js";
 import type { ParsedFileReport, TableRow } from "./parsers/types.js";
-import { PolarLicenseManager } from "./licensing/polarLicense.js";
 import { renderErrorWebviewHtml, renderInspectorWebviewHtml } from "./webview/inspectorHtml.js";
-
-const DEFAULT_CHECKOUT_URL = "https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI";
 
 interface TrackedPanel {
   webview: vscode.Webview;
   fileUri: vscode.Uri;
-  stateRef: { report: ParsedFileReport; isPro: boolean };
-}
-
-function createLicenseManager(context: vscode.ExtensionContext): PolarLicenseManager {
-  return new PolarLicenseManager({
-    machineId: vscode.env.machineId,
-    storage: {
-      getSecret: async (k) => context.secrets.get(k),
-      setSecret: async (k, v) => context.secrets.store(k, v),
-      deleteSecret: async (k) => context.secrets.delete(k),
-      getState: <T>(k: string) => context.globalState.get<T>(k),
-      setState: async <T>(k: string, v: T | undefined) => context.globalState.update(k, v),
-    },
-  });
-}
-
-async function promptProUpgrade(featureName: string): Promise<void> {
-  const action = await vscode.window.showInformationMessage(
-    `${featureName} requires SeqLens Pro (€29 one-time lifetime license, 100% local & Remote-SSH ready).`,
-    "Get SeqLens Pro",
-    "Activate License Key"
-  );
-  if (action === "Get SeqLens Pro") {
-    await vscode.env.openExternal(vscode.Uri.parse(DEFAULT_CHECKOUT_URL));
-  } else if (action === "Activate License Key") {
-    await vscode.commands.executeCommand("seqlens.activateLicense");
-  }
+  stateRef: { report: ParsedFileReport };
 }
 
 async function renderIntoWebview(
   webview: vscode.Webview,
   fileUri: vscode.Uri,
-  licenseManager: PolarLicenseManager,
   deepScan = false
-): Promise<{ report: ParsedFileReport; isPro: boolean }> {
-  const lic = await licenseManager.validate();
-  const isPro = lic.isPro;
+): Promise<{ report: ParsedFileReport }> {
   const cfg = vscode.workspace.getConfiguration("seqlens");
-  const freeLimit = Math.min(200, Math.max(50, cfg.get<number>("freeRecordLimit") || 200));
-  const proRowLimit = Math.min(50000, Math.max(200, cfg.get<number>("proRecordLimit") || 5000));
-
-  const rowLimit = isPro ? (deepScan ? Math.max(proRowLimit, 50000) : proRowLimit) : freeLimit;
-  const qcLimit = isPro ? (deepScan ? 250000 : 50000) : freeLimit;
+  const recordLimit = Math.min(50000, Math.max(200, cfg.get<number>("recordLimit") || 5000));
+  const rowLimit = deepScan ? 50000 : recordLimit;
+  const qcLimit = deepScan ? 250000 : 50000;
 
   const report = await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Window, title: `SeqLens: scanning ${path.basename(fileUri.fsPath)}` },
     () => parseBioFile(fileUri.fsPath, { rowLimit, qcLimit })
   );
-  webview.html = renderInspectorWebviewHtml({ report, isPro });
-  return { report, isPro };
+  webview.html = renderInspectorWebviewHtml({ report });
+  return { report };
 }
 
 function wrapFastaLine(seq: string, width = 80): string {
@@ -76,47 +41,27 @@ function wrapFastaLine(seq: string, width = 80): string {
 function attachWebviewHandlers(
   webview: vscode.Webview,
   fileUri: vscode.Uri,
-  licenseManager: PolarLicenseManager,
-  stateRef: { report: ParsedFileReport; isPro: boolean }
+  stateRef: { report: ParsedFileReport }
 ): vscode.Disposable {
   return webview.onDidReceiveMessage(
     async (msg: { type?: string; format?: string; rows?: TableRow[]; recordId?: string }) => {
       if (!msg || typeof msg.type !== "string") return;
       try {
-        if (msg.type === "openCheckout") {
-          await vscode.env.openExternal(vscode.Uri.parse(DEFAULT_CHECKOUT_URL));
-          return;
-        }
-
-        if (msg.type === "activateLicense") {
-          await vscode.commands.executeCommand("seqlens.activateLicense");
-          return;
-        }
-
         if (msg.type === "deepScan") {
-          if (!stateRef.isPro) {
-            await promptProUpgrade("Deep Streaming Scan (50k rows / 250k QC)");
-            return;
-          }
           await vscode.window.withProgress(
             {
               location: vscode.ProgressLocation.Notification,
               title: `SeqLens: Deep-scanning ${path.basename(fileUri.fsPath)}…`,
             },
             async () => {
-              const updated = await renderIntoWebview(webview, fileUri, licenseManager, true);
+              const updated = await renderIntoWebview(webview, fileUri, true);
               stateRef.report = updated.report;
-              stateRef.isPro = updated.isPro;
             }
           );
           return;
         }
 
         if (msg.type === "revcomp") {
-          if (!stateRef.isPro) {
-            await promptProUpgrade("Full-Sequence Reverse-Complement & 6-Frame Translation");
-            return;
-          }
           if (stateRef.report.isProtein) {
             vscode.window.showWarningMessage("Reverse-complement is only available for nucleotide (DNA/RNA) sequences.");
             return;
@@ -153,10 +98,6 @@ function attachWebviewHandlers(
         }
 
         if (msg.type === "export") {
-          if (!stateRef.isPro) {
-            await promptProUpgrade("Filtered Export & HTML QC Reports");
-            return;
-          }
           const rows = Array.isArray(msg.rows) ? msg.rows : stateRef.report.rows;
           const fmt = msg.format || "tsv";
           const ext = fmt === "html" ? "html" : fmt === "json" ? "json" : "tsv";
@@ -197,7 +138,6 @@ function attachWebviewHandlers(
 
 class GzGenomicsCustomEditor implements vscode.CustomReadonlyEditorProvider {
   constructor(
-    private readonly licenseManager: PolarLicenseManager,
     private readonly trackedPanels: Set<TrackedPanel>
   ) {}
 
@@ -211,10 +151,10 @@ class GzGenomicsCustomEditor implements vscode.CustomReadonlyEditorProvider {
   ): Promise<void> {
     webviewPanel.webview.options = { enableScripts: true };
     try {
-      const stateRef = await renderIntoWebview(webviewPanel.webview, document.uri, this.licenseManager);
+      const stateRef = await renderIntoWebview(webviewPanel.webview, document.uri);
       const tracked: TrackedPanel = { webview: webviewPanel.webview, fileUri: document.uri, stateRef };
       this.trackedPanels.add(tracked);
-      const sub = attachWebviewHandlers(webviewPanel.webview, document.uri, this.licenseManager, stateRef);
+      const sub = attachWebviewHandlers(webviewPanel.webview, document.uri, stateRef);
       webviewPanel.onDidDispose(() => {
         this.trackedPanels.delete(tracked);
         sub.dispose();
@@ -227,25 +167,12 @@ class GzGenomicsCustomEditor implements vscode.CustomReadonlyEditorProvider {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-  const licenseManager = createLicenseManager(context);
   const trackedPanels = new Set<TrackedPanel>();
-
-  const refreshOpenPanels = async () => {
-    for (const p of trackedPanels) {
-      try {
-        const updated = await renderIntoWebview(p.webview, p.fileUri, licenseManager);
-        p.stateRef.report = updated.report;
-        p.stateRef.isPro = updated.isPro;
-      } catch {
-        // Ignore panels whose backing file was moved/deleted
-      }
-    }
-  };
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(
       "seqlens.gzInspector",
-      new GzGenomicsCustomEditor(licenseManager, trackedPanels),
+      new GzGenomicsCustomEditor(trackedPanels),
       { supportsMultipleEditorsPerDocument: false }
     )
   );
@@ -266,10 +193,10 @@ export function activate(context: vscode.ExtensionContext): void {
         { enableScripts: true, retainContextWhenHidden: true }
       );
       try {
-        const stateRef = await renderIntoWebview(panel.webview, targetUri, licenseManager);
+        const stateRef = await renderIntoWebview(panel.webview, targetUri);
         const tracked: TrackedPanel = { webview: panel.webview, fileUri: targetUri, stateRef };
         trackedPanels.add(tracked);
-        const sub = attachWebviewHandlers(panel.webview, targetUri, licenseManager, stateRef);
+        const sub = attachWebviewHandlers(panel.webview, targetUri, stateRef);
         panel.onDidDispose(() => {
           trackedPanels.delete(tracked);
           sub.dispose();
@@ -279,48 +206,6 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.window.showErrorMessage(`SeqLens failed to parse file: ${msg}`);
         panel.dispose();
       }
-    })
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand("seqlens.activateLicense", async () => {
-      const key = await vscode.window.showInputBox({
-        prompt: "Enter your SeqLens Pro license key from Polar.sh",
-        placeHolder: "SEQLENS-XXXX-XXXX-XXXX",
-        password: true,
-        ignoreFocusOut: true,
-      });
-      if (!key) return;
-      const res = await licenseManager.activate(key, `VS Code (${process.platform}, ${os.hostname()})`);
-      if (res.isPro) {
-        vscode.window.showInformationMessage(res.message);
-        await refreshOpenPanels();
-      } else {
-        vscode.window.showErrorMessage(res.message);
-      }
-    })
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand("seqlens.deactivateLicense", async () => {
-      const { remoteDeactivated } = await licenseManager.deactivate();
-      await refreshOpenPanels();
-      if (remoteDeactivated) {
-        vscode.window.showInformationMessage("SeqLens Pro license deactivated on this machine.");
-      } else {
-        vscode.window.showWarningMessage(
-          "Local key removed, but Polar.sh could not be reached offline. Deactivate this device in your Polar Customer Portal to free the activation slot."
-        );
-      }
-    })
-  );
-
-  context.subscriptions.push(
-    vscode.commands.registerCommand("seqlens.licenseStatus", async () => {
-      const res = await licenseManager.validate(true);
-      vscode.window.showInformationMessage(
-        `SeqLens Status: ${res.isPro ? "PRO" : "FREE"} (${res.message}) — 100% local parsing, zero telemetry.`
-      );
     })
   );
 }

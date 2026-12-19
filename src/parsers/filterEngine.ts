@@ -24,7 +24,7 @@ export function buildColumnAliasMap(columns: ColumnDef[]): Record<string, string
 }
 
 /**
- * True if `row` matches a Pro query (`||`/`&&`, column comparisons, `chr:start-end` regions; regions
+ * True if `row` matches an expression query (`||`/`&&`, column comparisons, `chr:start-end` regions; regions
  * are 1-based inclusive, BED starts are 0-based). Self-contained on purpose: the webview injects this
  * exact function via toString(), so the tested code is the shipped code. Do not reference outer scope.
  */

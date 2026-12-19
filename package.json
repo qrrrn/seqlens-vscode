@@ -2,7 +2,7 @@
   "name": "seqlens-genomics",
   "displayName": "SeqLens Genomics Inspector",
   "description": "Open .fastq.gz, .vcf.gz, FASTA, BED, GFF/GTF and SAM files in VS Code: streaming QC charts (Phred, N50, Ts/Tv), syntax highlighting, 100% local, works over Remote-SSH.",
-  "version": "1.2.6",
+  "version": "1.3.0",
   "publisher": "seqlens-tools",
   "license": "MIT",
   "repository": {
@@ -66,10 +66,7 @@
     "onLanguage:gff",
     "onLanguage:sam",
     "onCustomEditor:seqlens.gzInspector",
-    "onCommand:seqlens.openInspector",
-    "onCommand:seqlens.activateLicense",
-    "onCommand:seqlens.deactivateLicense",
-    "onCommand:seqlens.licenseStatus"
+    "onCommand:seqlens.openInspector"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -295,18 +292,6 @@
         "command": "seqlens.openInspector",
         "title": "SeqLens: Open Genomics Inspector",
         "icon": "$(microscope)"
-      },
-      {
-        "command": "seqlens.activateLicense",
-        "title": "SeqLens: Activate Pro License Key"
-      },
-      {
-        "command": "seqlens.deactivateLicense",
-        "title": "SeqLens: Deactivate Pro License Key"
-      },
-      {
-        "command": "seqlens.licenseStatus",
-        "title": "SeqLens: Show License & Privacy Status"
       }
     ],
     "menus": {
@@ -328,19 +313,12 @@
     "configuration": {
       "title": "SeqLens Genomics Inspector",
       "properties": {
-        "seqlens.freeRecordLimit": {
-          "type": "number",
-          "default": 200,
-          "minimum": 50,
-          "maximum": 200,
-          "description": "Maximum records loaded in Free mode (Pro unlocks up to 50,000 streamed table rows & 250,000-record QC)."
-        },
-        "seqlens.proRecordLimit": {
+        "seqlens.recordLimit": {
           "type": "number",
           "default": 5000,
           "minimum": 200,
           "maximum": 50000,
-          "description": "Maximum table rows loaded per scan in Pro mode (QC stats stream up to 250,000 records)."
+          "description": "Maximum table rows loaded per scan (QC statistics stream up to 50,000 records; \"Rescan 50k\" loads up to 50,000 rows and 250,000 QC records)."
         }
       }
     }

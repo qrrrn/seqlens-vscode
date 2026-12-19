@@ -6,33 +6,20 @@
 - Click a `.vcf.gz` → Ts/Tv ratio, SNP vs indel, `FILTER` breakdown, `GT`/`DP`/`AF` of the first sample.
 - Works over **Remote-SSH** on clusters: files are streamed in constant memory, nothing is uploaded.
 
-**[Get SeqLens Pro — €29 / $29 one-time, no subscription →](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI)** · Whole lab? **[Lab License — €99 / $99 for 15 machines →](https://buy.polar.sh/polar_cl_dS2uiMr4FWS27Bqn9xCH9gBoFeB3ugxGzaEEC2NyEwl)**
+**Free and open source (MIT).** Every feature is included; there is no paid tier and no license key.
 
 ![SeqLens QC report for a gzipped FASTQ: KPI cards, per-base Phred quality curve and read table](https://raw.githubusercontent.com/qrrrn/seqlens-vscode/main/media/screenshots/fastq-qc-report.png)
 
-## Free vs. Pro
+## Features
 
-| | Free (forever) | **Pro — €29 one-time** |
-| :--- | :---: | :---: |
-| Syntax highlighting for FASTA, FASTQ, VCF, BED, GFF3/GTF, SAM | ✓ | ✓ |
-| Open `.gz` / `.bgz` files with one click | ✓ | ✓ |
-| QC summary cards & SVG charts | first 200 records | **50,000 records, up to 250,000 with Deep Scan, constant memory** |
-| Table preview, text search, sorting | 200 rows | **5,000 rows (configurable up to 50,000)** |
-| Expression queries: `qual>=30 && filter==PASS && dp>=20`, `meanQ>=30 && length>=100` | match count only | ✓ |
-| Genomic region filter: `chr1:100000-200000` | match count only | ✓ |
-| Export filtered rows to **TSV / JSON** | — | ✓ |
-| Standalone **HTML QC report** (share with your PI or attach to a lab notebook) | — | ✓ |
-| Reverse-complement & **6-frame translation** of any FASTA record | — | ✓ |
-| Works offline for up to 14 days between license checks (flaky HPC nodes) | — | ✓ |
-
-Activate with **`SeqLens: Activate Pro License Key`**; manage your activated machines in the Polar customer portal.
-
-| License | Price (one-time) | Machines |
-| :--- | :---: | :---: |
-| [Pro](https://buy.polar.sh/polar_cl_1gz9tG4be7ehHgAmPwjwqmz6ddwCOJawHNemO1h71nI) | €29 / $29 | 3 |
-| [Lab](https://buy.polar.sh/polar_cl_dS2uiMr4FWS27Bqn9xCH9gBoFeB3ugxGzaEEC2NyEwl) — one invoice for your group or core facility | €99 / $99 | 15 |
-
-Polar.sh is the merchant of record and issues a VAT-compliant invoice, so purchases work with university and company credit cards.
+- Syntax highlighting for FASTA, FASTQ, VCF, BED, GFF3/GTF, SAM
+- Open `.gz` / `.bgz` files with one click
+- QC summary cards & SVG charts over 50,000 records (up to 250,000 with **Rescan 50k**), constant memory
+- Table preview, text search and sorting: 5,000 rows (configurable up to 50,000)
+- Expression queries: `qual>=30 && filter==PASS && dp>=20`, `meanQ>=30 && length>=100`
+- Genomic region filter: `chr1:100000-200000`
+- Export filtered rows to **TSV / JSON**, or a standalone **HTML QC report** (share with your PI or attach to a lab notebook)
+- Reverse-complement & **6-frame translation** of any FASTA record
 
 ## Supported Formats (plain, `.gz` and BGZF `.bgz`)
 
@@ -49,7 +36,7 @@ Truncated BGZF files (missing EOF block) and corrupt gzip streams are reported i
 
 ### Known limitations
 - Single-line (unwrapped) sequences are held in memory while scanned; lines longer than 256 MiB are rejected.
-- Filters, sorting and exports apply to the rows loaded into the table (Pro: 5,000 by default, up to 50,000).
+- Filters, sorting and exports apply to the rows loaded into the table (5,000 by default, up to 50,000).
 - VCF Ts/Tv counts biallelic SNPs only; multi-allelic sites are listed as "Other" (`bcftools stats` counts each ALT).
 - Phred+64 is auto-detected from the first 200 reads; a short-read Phred+33 file whose first 200 reads have no base below Q26 and some above Q41 is read as Phred+64 (a warning says so).
 
@@ -59,7 +46,7 @@ Truncated BGZF files (missing EOF block) and corrupt gzip streams are reported i
 3. Type a query into the filter bar, e.g. `QUAL>=30 && FILTER==PASS` or `chr1:100-500`.
 
 ## Privacy (GDPR / HIPAA friendly)
-All parsing, charting and exporting runs **locally** in VS Code or on your Remote-SSH host. No sequences, variants or file names leave the machine. Only Pro license activation and periodic license checks contact `api.polar.sh` (license key and machine hostname as activation label; no file names or sequence data).
+All parsing, charting and exporting runs **locally** in VS Code or on your Remote-SSH host. No sequences, variants or file names leave the machine. The extension makes no network requests.
 
 ## Questions & feedback
 Use the **Q&A** tab on the Marketplace page or [open an issue](https://github.com/qrrrn/seqlens-vscode/issues) — feature requests from real pipelines get prioritized.

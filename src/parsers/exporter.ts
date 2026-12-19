@@ -167,7 +167,7 @@ export function exportStandaloneHtmlReport(report: ParsedFileReport, filteredRow
     <h3>Filtered Records Preview (showing ${previewRows.length} of ${filteredRows.length})</h3>
     <div style="overflow-x:auto;"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>
   </div>
-  <footer>Generated locally by SeqLens Pro for VS Code.</footer>
+  <footer>Generated locally by SeqLens for VS Code.</footer>
 </div>
 </body>
 </html>`;

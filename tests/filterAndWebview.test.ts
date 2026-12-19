@@ -59,7 +59,6 @@ test("Regression: region queries are 1-based inclusive; BED starts are 0-based, 
 test("Webview ships the exact tested rowMatchesQuery (no divergent copy)", () => {
   const html = renderInspectorWebviewHtml({
     report: { filePath: "/x.bed", fileName: "x.bed", format: "bed", isGzipped: false, fileSizeBytes: 1, totalScannedRecords: 0, truncatedRows: false, truncatedQc: false, elapsedMs: 0, headerMeta: {}, metrics: [], columns: VCF_COLS, rows: [], warnings: [] },
-    isPro: true,
   });
   assert.ok(html.includes(`const rowMatchesQuery = ((__name) => ${rowMatchesQuery.toString()})((f) => f);`));
   const injected = new Function(`return ((__name) => ${rowMatchesQuery.toString()})((f) => f)`)();
@@ -95,7 +94,7 @@ test("Webview HTML has zero inline style= attributes (strict CSP), proportional 
     warnings: [`Warning with ${xssPayload}`],
   };
 
-  const html = renderInspectorWebviewHtml({ report, isPro: false });
+  const html = renderInspectorWebviewHtml({ report });
 
   // Strict CSP: ZERO inline style="" attributes allowed!
   assert.equal(/\sstyle="/i.test(html), false, "Found inline style= attribute that would be blocked by strict nonce CSP");
