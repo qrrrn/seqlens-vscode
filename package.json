@@ -2,7 +2,7 @@
   "name": "seqlens-genomics",
   "displayName": "SeqLens Genomics Inspector",
   "description": "Open .fastq.gz, .vcf.gz, FASTA, BED, GFF/GTF and SAM files in VS Code: streaming QC charts (Phred, N50, Ts/Tv), syntax highlighting, 100% local, works over Remote-SSH.",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "publisher": "seqlens-tools",
   "license": "MIT",
   "repository": {
@@ -76,33 +76,75 @@
     "languages": [
       {
         "id": "fasta",
-        "aliases": ["FASTA", "fasta"],
-        "extensions": [".fasta", ".fa", ".fna", ".ffn", ".faa", ".frn"]
+        "aliases": [
+          "FASTA",
+          "fasta"
+        ],
+        "extensions": [
+          ".fasta",
+          ".fa",
+          ".fna",
+          ".ffn",
+          ".faa",
+          ".frn"
+        ]
       },
       {
         "id": "fastq",
-        "aliases": ["FASTQ", "fastq"],
-        "extensions": [".fastq", ".fq"]
+        "aliases": [
+          "FASTQ",
+          "fastq"
+        ],
+        "extensions": [
+          ".fastq",
+          ".fq"
+        ]
       },
       {
         "id": "vcf",
-        "aliases": ["VCF (Variant Call Format)", "vcf"],
-        "extensions": [".vcf"]
+        "aliases": [
+          "VCF (Variant Call Format)",
+          "vcf"
+        ],
+        "extensions": [
+          ".vcf"
+        ]
       },
       {
         "id": "bed",
-        "aliases": ["BED (Genomic Intervals)", "bed"],
-        "extensions": [".bed", ".bedgraph", ".narrowPeak", ".broadPeak"]
+        "aliases": [
+          "BED (Genomic Intervals)",
+          "bed"
+        ],
+        "extensions": [
+          ".bed",
+          ".bedgraph",
+          ".narrowPeak",
+          ".broadPeak"
+        ]
       },
       {
         "id": "gff",
-        "aliases": ["GFF3 / GTF", "gff", "gtf"],
-        "extensions": [".gff", ".gff3", ".gtf"]
+        "aliases": [
+          "GFF3 / GTF",
+          "gff",
+          "gtf"
+        ],
+        "extensions": [
+          ".gff",
+          ".gff3",
+          ".gtf"
+        ]
       },
       {
         "id": "sam",
-        "aliases": ["SAM (Sequence Alignment)", "sam"],
-        "extensions": [".sam"]
+        "aliases": [
+          "SAM (Sequence Alignment)",
+          "sam"
+        ],
+        "extensions": [
+          ".sam"
+        ]
       }
     ],
     "grammars": [
@@ -143,40 +185,108 @@
         "displayName": "SeqLens Genomics Inspector",
         "priority": "default",
         "selector": [
-          { "filenamePattern": "*.fasta.gz" },
-          { "filenamePattern": "*.fasta.bgz" },
-          { "filenamePattern": "*.fa.gz" },
-          { "filenamePattern": "*.fa.bgz" },
-          { "filenamePattern": "*.fna.gz" },
-          { "filenamePattern": "*.ffn.gz" },
-          { "filenamePattern": "*.faa.gz" },
-          { "filenamePattern": "*.frn.gz" },
-          { "filenamePattern": "*.fastq.gz" },
-          { "filenamePattern": "*.fastq.bgz" },
-          { "filenamePattern": "*.fq.gz" },
-          { "filenamePattern": "*.fq.bgz" },
-          { "filenamePattern": "*.vcf.gz" },
-          { "filenamePattern": "*.vcf.bgz" },
-          { "filenamePattern": "*.bed.gz" },
-          { "filenamePattern": "*.bed.bgz" },
-          { "filenamePattern": "*.bedgraph.gz" },
-          { "filenamePattern": "*.narrowPeak.gz" },
-          { "filenamePattern": "*.broadPeak.gz" },
-          { "filenamePattern": "*.gff.gz" },
-          { "filenamePattern": "*.gff3.gz" },
-          { "filenamePattern": "*.gff3.bgz" },
-          { "filenamePattern": "*.gtf.gz" },
-          { "filenamePattern": "*.gtf.bgz" },
-          { "filenamePattern": "*.sam.gz" },
-          { "filenamePattern": "*.sam.bgz" },
-          { "filenamePattern": "*.fna.bgz" },
-          { "filenamePattern": "*.ffn.bgz" },
-          { "filenamePattern": "*.faa.bgz" },
-          { "filenamePattern": "*.frn.bgz" },
-          { "filenamePattern": "*.bedgraph.bgz" },
-          { "filenamePattern": "*.narrowPeak.bgz" },
-          { "filenamePattern": "*.broadPeak.bgz" },
-          { "filenamePattern": "*.gff.bgz" }
+          {
+            "filenamePattern": "*.fasta.gz"
+          },
+          {
+            "filenamePattern": "*.fasta.bgz"
+          },
+          {
+            "filenamePattern": "*.fa.gz"
+          },
+          {
+            "filenamePattern": "*.fa.bgz"
+          },
+          {
+            "filenamePattern": "*.fna.gz"
+          },
+          {
+            "filenamePattern": "*.ffn.gz"
+          },
+          {
+            "filenamePattern": "*.faa.gz"
+          },
+          {
+            "filenamePattern": "*.frn.gz"
+          },
+          {
+            "filenamePattern": "*.fastq.gz"
+          },
+          {
+            "filenamePattern": "*.fastq.bgz"
+          },
+          {
+            "filenamePattern": "*.fq.gz"
+          },
+          {
+            "filenamePattern": "*.fq.bgz"
+          },
+          {
+            "filenamePattern": "*.vcf.gz"
+          },
+          {
+            "filenamePattern": "*.vcf.bgz"
+          },
+          {
+            "filenamePattern": "*.bed.gz"
+          },
+          {
+            "filenamePattern": "*.bed.bgz"
+          },
+          {
+            "filenamePattern": "*.bedgraph.gz"
+          },
+          {
+            "filenamePattern": "*.narrowPeak.gz"
+          },
+          {
+            "filenamePattern": "*.broadPeak.gz"
+          },
+          {
+            "filenamePattern": "*.gff.gz"
+          },
+          {
+            "filenamePattern": "*.gff3.gz"
+          },
+          {
+            "filenamePattern": "*.gff3.bgz"
+          },
+          {
+            "filenamePattern": "*.gtf.gz"
+          },
+          {
+            "filenamePattern": "*.gtf.bgz"
+          },
+          {
+            "filenamePattern": "*.sam.gz"
+          },
+          {
+            "filenamePattern": "*.sam.bgz"
+          },
+          {
+            "filenamePattern": "*.fna.bgz"
+          },
+          {
+            "filenamePattern": "*.ffn.bgz"
+          },
+          {
+            "filenamePattern": "*.faa.bgz"
+          },
+          {
+            "filenamePattern": "*.frn.bgz"
+          },
+          {
+            "filenamePattern": "*.bedgraph.bgz"
+          },
+          {
+            "filenamePattern": "*.narrowPeak.bgz"
+          },
+          {
+            "filenamePattern": "*.broadPeak.bgz"
+          },
+          {
+            "filenamePattern": "*.gff.bgz"
+          }
         ]
       }
     ],

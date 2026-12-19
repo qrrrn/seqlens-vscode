@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { filterTableRows, isProQuerySyntax } from "../src/parsers/filterEngine.js";
+import { buildColumnAliasMap, rowMatchesQuery } from "../src/parsers/filterEngine.js";
 import { exportStandaloneHtmlReport } from "../src/parsers/exporter.js";
 import { renderErrorWebviewHtml, renderInspectorWebviewHtml } from "../src/webview/inspectorHtml.js";
 import type { ColumnDef, ParsedFileReport, TableRow } from "../src/parsers/types.js";
@@ -22,45 +22,48 @@ const VCF_ROWS: TableRow[] = [
   { chrom: "chr2", pos: 2500, qual: 65, filter: "PASS", dp: 30, info: "GENE=EGFR" },
 ];
 
-test("filterTableRows supports case-insensitive column aliases, quoted values, &&/||, and genomic regions", () => {
-  // Uppercase header names QUAL / FILTER / RNAME work seamlessly
-  const passHigh = filterTableRows(VCF_ROWS, VCF_COLS, 'QUAL>=30 && FILTER=="PASS"', true);
-  assert.equal(passHigh.length, 2);
+const q = (rows: TableRow[], cols: ColumnDef[], query: string, format = "vcf") =>
+  rows.filter((r) => rowMatchesQuery(r, query, buildColumnAliasMap(cols), format));
 
-  // Shorthand alias RNAME / CHR works
-  const chr2Only = filterTableRows(VCF_ROWS, VCF_COLS, "RNAME==chr2 && DP>=25", true);
+test("rowMatchesQuery supports case-insensitive column aliases, quoted values, &&/||, and genomic regions", () => {
+  assert.equal(q(VCF_ROWS, VCF_COLS, 'QUAL>=30 && FILTER=="PASS"').length, 2);
+  const chr2Only = q(VCF_ROWS, VCF_COLS, "RNAME==chr2 && DP>=25");
   assert.equal(chr2Only.length, 1);
   assert.equal(chr2Only[0].pos, 2500);
-
-  // OR branch support
-  const orMatch = filterTableRows(VCF_ROWS, VCF_COLS, "DP>=40 || RNAME==chr2", true);
-  assert.equal(orMatch.length, 2);
-
-  // Genomic region query (with commas)
-  const regionHit = filterTableRows(VCF_ROWS, VCF_COLS, "chr1:1,000-2,000", true);
+  assert.equal(q(VCF_ROWS, VCF_COLS, "DP>=40 || RNAME==chr2").length, 2);
+  const regionHit = q(VCF_ROWS, VCF_COLS, "chr1:1,000-2,000");
   assert.equal(regionHit.length, 1);
   assert.equal(regionHit[0].pos, 1500);
+  assert.equal(q(VCF_ROWS, VCF_COLS, "brca1").length, 1);
+});
 
-  // BED interval overlap query
-  const bedCols: ColumnDef[] = [
+test("Regression: region queries are 1-based inclusive; BED starts are 0-based, GFF starts 1-based", () => {
+  const cols: ColumnDef[] = [
     { key: "chrom", label: "Chrom" },
     { key: "start", label: "Start", numeric: true },
     { key: "end", label: "End", numeric: true },
   ];
-  const bedRows: TableRow[] = [
-    { chrom: "chr1", start: 100, end: 500 },
-    { chrom: "chr1", start: 1000, end: 1200 },
+  const tiles: TableRow[] = [
+    { chrom: "chr1", start: 0, end: 100 },
+    { chrom: "chr1", start: 100, end: 200 },
+    { chrom: "chr1", start: 200, end: 300 },
   ];
-  const overlap = filterTableRows(bedRows, bedCols, "chr1:400-600", true);
-  assert.equal(overlap.length, 1);
-  assert.equal(overlap[0].start, 100);
+  const starts = (query: string, fmt: string) => q(tiles, cols, query, fmt).map((r) => r.start);
+  assert.deepEqual(starts("chr1:101-200", "bed"), [100]);
+  assert.deepEqual(starts("chr1:100", "bed"), [0]);
+  assert.deepEqual(starts("chr1:1-100", "bed"), [0]);
+  // GFF [100,200] is 1-based closed and contains base 100
+  assert.deepEqual(starts("chr1:100", "gff"), [0, 100]);
+});
 
-  // Free mode detects Pro syntax and falls back to literal text search
-  assert.equal(isProQuerySyntax("QUAL>=30"), true);
-  assert.equal(isProQuerySyntax("chr1:100-500"), true);
-  assert.equal(isProQuerySyntax("BRCA1"), false);
-  const freeText = filterTableRows(VCF_ROWS, VCF_COLS, "brca1", false);
-  assert.equal(freeText.length, 1);
+test("Webview ships the exact tested rowMatchesQuery (no divergent copy)", () => {
+  const html = renderInspectorWebviewHtml({
+    report: { filePath: "/x.bed", fileName: "x.bed", format: "bed", isGzipped: false, fileSizeBytes: 1, totalScannedRecords: 0, truncatedRows: false, truncatedQc: false, elapsedMs: 0, headerMeta: {}, metrics: [], columns: VCF_COLS, rows: [], warnings: [] },
+    isPro: true,
+  });
+  assert.ok(html.includes(`const rowMatchesQuery = ((__name) => ${rowMatchesQuery.toString()})((f) => f);`));
+  const injected = new Function(`return ((__name) => ${rowMatchesQuery.toString()})((f) => f)`)();
+  assert.equal(injected({ chrom: "chr1", start: 200, end: 300 }, "chr1:101-200", {}, "bed"), false);
 });
 
 test("Webview HTML has zero inline style= attributes (strict CSP), proportional SVG bars, and escapes XSS payloads", () => {

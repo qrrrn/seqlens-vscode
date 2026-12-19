@@ -5,6 +5,7 @@ export const DEFAULT_POLAR_API_BASE = "https://api.polar.sh/v1/customer-portal/l
 export const DEFAULT_POLAR_ORG_ID = "09a2d753-04fb-4b9b-ab66-62e61ee00a0d";
 export const OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days offline grace for HPC / air-gapped work
 const DEFAULT_HTTP_TIMEOUT_MS = 6000;
+const OFFLINE_RETRY_MS = 15 * 60 * 1000;
 
 export interface LicenseCache {
   status: "active" | "invalid";
@@ -46,6 +47,7 @@ export class PolarLicenseManager {
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
   private readonly timeoutMs: number;
+  private offlineUntil = 0;
 
   constructor(opts: {
     storage: LicenseStorage;
@@ -136,7 +138,7 @@ export class PolarLicenseManager {
       } catch {
         // ignore JSON parse failure on non-JSON error
       }
-      if (res.status === 403 || /limit|activation/i.test(detail)) {
+      if (/limit/i.test(detail)) {
         return {
           isPro: false,
           source: "online",
@@ -178,7 +180,8 @@ export class PolarLicenseManager {
   /**
    * Validates the stored license key with a 6s network timeout and a 14-day offline grace cache
    * so air-gapped or DROP-firewalled HPC Remote-SSH clusters never hang on file open.
-   * Explicit server revocations (404/403/422 or status!=granted) immediately revoke and mark cache invalid.
+   * Only 404 (key/activation gone) or status!=granted revokes; 403/422/5xx may come from proxies or
+   * WAFs on university networks, so they fall back to the offline grace window like a network error.
    */
   async validate(forceOnline = false): Promise<LicenseCheckResult> {
     const key = await this.storage.getSecret(SECRET_LICENSE_KEY);
@@ -209,7 +212,9 @@ export class PolarLicenseManager {
       this.now() - cache.validatedAt < OFFLINE_GRACE_MS &&
       (!cache.expiresAt || Date.parse(cache.expiresAt) > this.now());
 
-    const freshEnough = cacheMatchesKey && !forceOnline && this.now() - cache.validatedAt < 24 * 60 * 60 * 1000;
+    // After a failed check, skip the network for a while so DROP firewalls do not add 6 s to every open.
+    const freshEnough =
+      cacheMatchesKey && !forceOnline && (this.now() - cache.validatedAt < 24 * 60 * 60 * 1000 || this.now() < this.offlineUntil);
     if (freshEnough) {
       return {
         isPro: true,
@@ -227,7 +232,7 @@ export class PolarLicenseManager {
         ...(cache?.activationId ? { activation_id: cache.activationId } : {}),
       });
 
-      if (res.status === 404 || res.status === 403 || res.status === 422) {
+      if (res.status === 404) {
         await this.storage.setState<LicenseCache>(STATE_CACHE_KEY, {
           status: "invalid",
           validatedAt: this.now(),
@@ -270,6 +275,7 @@ export class PolarLicenseManager {
       };
     } catch {
       if (cacheMatchesKey) {
+        this.offlineUntil = this.now() + OFFLINE_RETRY_MS;
         return {
           isPro: true,
           source: "offline-grace",

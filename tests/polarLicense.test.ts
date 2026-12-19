@@ -167,3 +167,78 @@ test("PolarLicenseManager refuses activation when placeholder org ID is unconfig
   assert.equal(res.isPro, false);
   assert.equal(res.source, "unconfigured");
 });
+
+test("Regression: proxy/WAF 403 or 422 on /validate keeps Pro via grace instead of revoking; 404 still revokes", async () => {
+  const storage = createMemoryStorage();
+  let validateStatus = 200;
+  const mgr = new PolarLicenseManager({
+    storage,
+    machineId: "uni-laptop",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    now: () => 1_750_000_000_000 + (validateStatus === 200 ? 0 : 2 * 24 * 60 * 60 * 1000),
+    fetchImpl: (async (url: string | URL) => {
+      if (String(url).endsWith("/activate")) {
+        return new Response(JSON.stringify({ id: "act-1", license_key: { status: "granted" } }), { status: 200 });
+      }
+      if (validateStatus !== 200) return new Response("<html>Forbidden by proxy</html>", { status: validateStatus });
+      return new Response(JSON.stringify({ status: "granted" }), { status: 200 });
+    }) as unknown as typeof fetch,
+  });
+  assert.equal((await mgr.activate("SEQLENS-KEY")).isPro, true);
+  for (const s of [403, 422]) {
+    validateStatus = s;
+    const r = await mgr.validate();
+    assert.equal(r.isPro, true, `HTTP ${s} must not revoke a paid license`);
+    assert.equal(r.source, "offline-grace");
+  }
+  validateStatus = 200;
+  assert.equal((await mgr.validate(true)).isPro, true);
+});
+
+test("Regression: non-limit 403 on /activate shows the server reason, not 'Activation limit reached'", async () => {
+  const mgr = new PolarLicenseManager({
+    storage: createMemoryStorage(),
+    machineId: "box",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    fetchImpl: (async () =>
+      new Response(JSON.stringify({ error: "NotPermitted", detail: "License key is no longer active." }), { status: 403 })
+    ) as unknown as typeof fetch,
+  });
+  const r = await mgr.activate("SEQLENS-KEY");
+  assert.equal(r.isPro, false);
+  assert.doesNotMatch(r.message, /limit/i);
+  assert.match(r.message, /no longer active/);
+});
+
+test("Regression: offline (DROP firewall) only the first file open waits for the timeout, later opens use the grace cache", async () => {
+  let clock = 1_750_000_000_000;
+  let calls = 0;
+  let online = true;
+  const mgr = new PolarLicenseManager({
+    storage: createMemoryStorage(),
+    machineId: "hpc",
+    orgId: "11111111-2222-3333-4444-555555555555",
+    now: () => clock,
+    fetchImpl: (async (url: string | URL) => {
+      calls += 1;
+      if (!online) throw new Error("timeout");
+      if (String(url).endsWith("/activate")) {
+        return new Response(JSON.stringify({ id: "act-1", license_key: { status: "granted" } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ status: "granted" }), { status: 200 });
+    }) as unknown as typeof fetch,
+  });
+  assert.equal((await mgr.activate("SEQLENS-KEY")).isPro, true);
+  online = false;
+  clock += 2 * 24 * 60 * 60 * 1000;
+  const before = calls;
+  assert.equal((await mgr.validate()).isPro, true);
+  assert.equal((await mgr.validate()).isPro, true);
+  assert.equal((await mgr.validate()).isPro, true);
+  assert.equal(calls - before, 1, "only one network attempt per 15 minutes while offline");
+  clock += 16 * 60 * 1000;
+  await mgr.validate();
+  assert.equal(calls - before, 2);
+  clock += OFFLINE_GRACE_MS;
+  assert.equal((await mgr.validate()).isPro, false, "grace limit unchanged");
+});

@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import zlib from "node:zlib";
-import readline from "node:readline";
+import { StringDecoder } from "node:string_decoder";
+import { PassThrough } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import type { BioFormat } from "./types.js";
 
@@ -75,63 +77,76 @@ export async function probeGzipFile(filePath: string): Promise<GzipProbeResult> 
  * Streams lines from plain text, gzip, or multi-member BGZF files in O(1) memory.
  * Propagates real corrupt-gzip / I/O errors instead of swallowing them, while cleanly
  * tearing down streams on intentional early exit (e.g., 200-record preview of a 50 GB file).
+ * Splits lines itself instead of readline: readline throws an uncatchable RangeError past V8's
+ * ~512 MiB string limit (misnamed binary, unwrapped giant chromosome) and the parse never settles.
  */
+export const MAX_LINE_CHARS = 256 * 1024 * 1024;
+
 export async function streamLines(
   filePath: string,
   onLine: (line: string, lineNumber: number) => boolean | void
 ): Promise<GzipProbeResult & { stoppedEarly: boolean }> {
   const probe = await probeGzipFile(filePath);
-  const fileStream = fs.createReadStream(filePath, { highWaterMark: 64 * 1024 });
-  const gunzip = probe.isGzipped ? zlib.createGunzip() : null;
-  const inputStream: NodeJS.ReadableStream = gunzip ? fileStream.pipe(gunzip) : fileStream;
-
-  const rl = readline.createInterface({
-    input: inputStream,
-    crlfDelay: Infinity,
-  });
-
+  const inflate = probe.isGzipped ? zlib.createGunzip() : new PassThrough();
+  const decoder = new StringDecoder("utf8");
   let lineNumber = 0;
   let stoppedEarly = false;
-  let streamErr: Error | null = null;
+  let parts: string[] = [];
+  let partsLen = 0;
 
-  fileStream.on("error", (err) => {
-    if (!stoppedEarly) {
-      streamErr = err;
-      if (gunzip) gunzip.destroy(err);
-      rl.close();
-    }
-  });
-  if (gunzip) {
-    gunzip.on("error", (err) => {
-      if (!stoppedEarly) {
-        streamErr = err;
-        rl.close();
-      }
-    });
-  }
-
-  try {
-    for await (const line of rl) {
+  // CRLF and classic-Mac CR-only endings, as readline handled them. Returns false once the consumer stops.
+  const emit = (raw: string): boolean => {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    for (const piece of line.includes("\r") ? line.split("\r") : [line]) {
       lineNumber += 1;
-      const keepGoing = onLine(line, lineNumber);
-      if (keepGoing === false) {
-        stoppedEarly = true;
-        break;
+      if (onLine(piece, lineNumber) === false) return false;
+    }
+    return true;
+  };
+
+  // Returns false once the consumer asked to stop.
+  const feed = (s: string): boolean => {
+    let start = 0;
+    let nl: number;
+    while ((nl = s.indexOf("\n", start)) !== -1) {
+      let line = s.slice(start, nl);
+      if (parts.length) {
+        line = parts.join("") + line;
+        parts = [];
+        partsLen = 0;
+      }
+      start = nl + 1;
+      if (!emit(line)) return false;
+    }
+    if (start < s.length) {
+      parts.push(s.slice(start));
+      partsLen += s.length - start;
+      if (partsLen > MAX_LINE_CHARS) {
+        throw new Error("Line longer than 256 MiB: not a line-based text genomics file.");
       }
     }
+    return true;
+  };
+
+  const ac = new AbortController();
+  try {
+    await pipeline(
+      fs.createReadStream(filePath, { highWaterMark: 64 * 1024 }),
+      inflate,
+      async (source: AsyncIterable<Buffer>) => {
+        for await (const chunk of source) {
+          if (!feed(decoder.write(chunk))) {
+            stoppedEarly = true;
+            ac.abort();
+            return;
+          }
+        }
+        if (feed(decoder.end()) && parts.length) emit(parts.join(""));
+      },
+      { signal: ac.signal }
+    );
   } catch (err) {
     if (!stoppedEarly) throw err;
-  } finally {
-    rl.close();
-    if (gunzip) {
-      fileStream.unpipe(gunzip);
-      gunzip.destroy();
-    }
-    fileStream.destroy();
-  }
-
-  if (!stoppedEarly && streamErr) {
-    throw streamErr;
   }
 
   return { ...probe, stoppedEarly };

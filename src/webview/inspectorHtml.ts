@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { buildColumnAliasMap } from "../parsers/filterEngine.js";
+import { buildColumnAliasMap, rowMatchesQuery } from "../parsers/filterEngine.js";
 import type { ParsedFileReport } from "../parsers/types.js";
 
 export function escapeHtml(s: string): string {
@@ -389,7 +389,7 @@ export function renderInspectorWebviewHtml(opts: {
       ? `<div class="pro-bar">
           <div>
             <strong>Need deep streaming (50k rows / 250k QC), expression &amp; region filters (<code>QUAL&gt;=30 &amp;&amp; FILTER==PASS</code>, <code>chr1:100-500</code>), or TSV/HTML QC reports?</strong>
-            <div class="muted">One-time €29 lifetime license via Polar.sh — 100% offline-friendly on Remote-SSH HPC clusters.</div>
+            <div class="muted">One-time €29 lifetime license via Polar.sh — works on Remote-SSH HPC clusters, offline for up to 14 days between license checks.</div>
           </div>
           <div class="pro-actions">
             <button class="primary" id="btnBuyPro">Get SeqLens Pro (€29)</button>
@@ -473,62 +473,14 @@ export function renderInspectorWebviewHtml(opts: {
       .replace(/'/g, "&#39;");
   }
 
-  function stripQuotes(s) {
-    const t = s.trim();
-    if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
-      return t.slice(1, -1);
-    }
-    return t;
-  }
-
-  function matchesRegion(row, chrom, sPos, ePos) {
-    const rc = row.chrom;
-    if (rc === null || rc === undefined) return false;
-    if (String(rc).toLowerCase() !== chrom.toLowerCase()) return false;
-    if (typeof row.pos === "number") return row.pos >= sPos && row.pos <= ePos;
-    if (typeof row.start === "number" && typeof row.end === "number") return row.end >= sPos && row.start <= ePos;
-    return false;
-  }
-
-  function evalAtom(row, atom) {
-    const trimmed = atom.trim();
-    if (!trimmed) return true;
-    const reg = trimmed.match(REGION_RE);
-    if (reg) {
-      const s = Number(reg[2].replace(/,/g, ""));
-      const e = reg[3] ? Number(reg[3].replace(/,/g, "")) : s;
-      if (Number.isFinite(s) && Number.isFinite(e)) {
-        return matchesRegion(row, reg[1], Math.min(s, e), Math.max(s, e));
-      }
-    }
-    const m = trimmed.match(/^([a-zA-Z0-9_% ]+?)\\s*(>=|<=|!=|==|>|<|~)\\s*(.+)$/);
-    if (m) {
-      const rawKey = m[1].trim().toLowerCase();
-      const key = payload.aliases[rawKey] || payload.aliases[rawKey.replace(/[^a-z0-9]/g, "")] || m[1].trim();
-      const op = m[2];
-      const rawVal = stripQuotes(m[3]);
-      const cell = row[key];
-      if (cell === null || cell === undefined) return false;
-      const numVal = Number(rawVal);
-      const cellNum = Number(cell);
-      if (op === ">=") return Number.isFinite(cellNum) && Number.isFinite(numVal) && cellNum >= numVal;
-      if (op === "<=") return Number.isFinite(cellNum) && Number.isFinite(numVal) && cellNum <= numVal;
-      if (op === ">") return Number.isFinite(cellNum) && Number.isFinite(numVal) && cellNum > numVal;
-      if (op === "<") return Number.isFinite(cellNum) && Number.isFinite(numVal) && cellNum < numVal;
-      if (op === "==") return String(cell).toLowerCase() === rawVal.toLowerCase();
-      if (op === "!=") return String(cell).toLowerCase() !== rawVal.toLowerCase();
-      if (op === "~") return String(cell).toLowerCase().includes(rawVal.toLowerCase());
-    }
-    const needle = stripQuotes(trimmed).toLowerCase();
-    return Object.values(row).some(v => v !== null && v !== undefined && String(v).toLowerCase().includes(needle));
-  }
+  // __name shim: esbuild keepNames (tsx, some bundler configs) wraps inner functions in __name().
+  const rowMatchesQuery = ((__name) => ${rowMatchesQuery.toString()})((f) => f);
 
   function applyFilterAndSort() {
     const q = (filterInput.value || "").trim();
     const looksPro = PRO_SYNTAX_RE.test(q) || REGION_RE.test(q);
     proHint.classList.toggle("visible", !payload.isPro && looksPro);
-    const matchesQuery = (r) => q.split("||").map(b => b.trim()).filter(Boolean)
-      .some(br => br.split("&&").map(a => a.trim()).filter(Boolean).every(a => evalAtom(r, a)));
+    const matchesQuery = (r) => rowMatchesQuery(r, q, payload.aliases, payload.format);
 
     if (!q) {
       currentRows = payload.rows.slice();
@@ -540,7 +492,7 @@ export function renderInspectorWebviewHtml(opts: {
       currentRows = payload.rows.slice();
       const hits = payload.rows.filter(matchesQuery).length;
       proHint.textContent = hits + " / " + payload.rows.length + " rows match “" + q +
-        "”. Unlock SeqLens Pro to filter, query whole files and export these rows.";
+        "”. Unlock SeqLens Pro to filter and export these rows and scan up to 250,000 records.";
     } else {
       const needle = q.toLowerCase();
       currentRows = payload.rows.filter(r =>

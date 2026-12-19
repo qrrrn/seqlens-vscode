@@ -13,8 +13,14 @@ const COMPLEMENT_MAP: Record<string, string> = {
 };
 
 const IUPAC_AMBIG_RE = /[RYSWKMBDHV]/g;
-const PROTEIN_ONLY_CHARS = new Set(["E", "F", "I", "J", "L", "O", "P", "Q", "X", "Z", "*"]);
-const IUPAC_DNA_AMBIG = new Set(["R", "Y", "S", "W", "K", "M", "B", "D", "H", "V", "N"]);
+// Per-character class table: a Set lookup + toUpperCase per base made chromosome-scale FASTA ~2.5x slower.
+const [GC, AT, AMBIG, PROTEIN, SKIP, GAP] = [1, 2, 3, 4, 5, 6];
+const RESIDUE_CLASS = new Uint8Array(128);
+for (const [chars, cls] of [["GC", GC], ["ATU", AT], ["RYSWKMBDHVN", AMBIG], ["EFIJLOPQXZ*", PROTEIN]] as const) {
+  for (const c of chars) RESIDUE_CLASS[c.charCodeAt(0)] = RESIDUE_CLASS[c.toLowerCase().charCodeAt(0)] = cls;
+}
+RESIDUE_CLASS[32] = RESIDUE_CLASS[9] = SKIP;
+RESIDUE_CLASS[45] = GAP;
 const SINGLE_BASE_DNA = new Set(["A", "C", "G", "T"]);
 
 const CODON_TABLE: Record<string, string> = {
@@ -200,23 +206,23 @@ async function parseFasta(filePath: string, opts: ParseOptions): Promise<ParsedF
     }
     if (!hasCurrent) return;
     for (let i = 0; i < line.length; i += 1) {
-      const ch = line[i];
-      if (ch === " " || ch === "\t") continue;
-      if (ch === "-") {
+      const code = line.charCodeAt(i);
+      const cls = code < 128 ? RESIDUE_CLASS[code] : 0;
+      if (cls === SKIP) continue;
+      if (cls === GAP) {
         gapChars += 1;
         continue;
       }
       curLen += 1;
-      if (curPreview.length < 80) curPreview += ch;
-      const u = ch.toUpperCase();
-      if (u === "G" || u === "C") {
+      if (curPreview.length < 80) curPreview += line[i];
+      if (cls === GC) {
         curGc += 1;
         curAcgtu += 1;
-      } else if (u === "A" || u === "T" || u === "U") {
+      } else if (cls === AT) {
         curAcgtu += 1;
-      } else if (IUPAC_DNA_AMBIG.has(u)) {
+      } else if (cls === AMBIG) {
         curAmbig += 1;
-      } else if (PROTEIN_ONLY_CHARS.has(u)) {
+      } else if (cls === PROTEIN) {
         proteinOnlyCount += 1;
       }
     }
@@ -644,6 +650,7 @@ async function parseVcf(filePath: string, opts: ParseOptions): Promise<ParsedFil
   let ts = 0;
   let tv = 0;
   let sampleCount = 0;
+  let firstSample = "";
   let truncatedQc = false;
 
   const meta = await streamLines(filePath, (raw) => {
@@ -662,6 +669,7 @@ async function parseVcf(filePath: string, opts: ParseOptions): Promise<ParsedFil
     if (line.startsWith("#CHROM")) {
       const cols = line.split("\t");
       sampleCount = Math.max(0, cols.length - 9);
+      firstSample = cols[9] ?? "";
       if (sampleCount > 0) {
         headerMeta.samples = cols.slice(9, 14).join(", ") + (sampleCount > 5 ? ` (+${sampleCount - 5} more)` : "");
       }
@@ -735,7 +743,8 @@ async function parseVcf(filePath: string, opts: ParseOptions): Promise<ParsedFil
     { key: "filter", label: "FILTER" },
     { key: "dp", label: "DP", numeric: true, mono: true },
     { key: "af", label: "AF", numeric: true, mono: true },
-    ...(sampleCount > 0 ? [{ key: "gt", label: "GT", mono: true }] : []),
+    // Only the first sample is shown; the label says which one so trio/cohort users are not misled.
+    ...(sampleCount > 0 ? [{ key: "gt", label: `GT (${firstSample})`, mono: true }] : []),
     { key: "info", label: "INFO", mono: true },
   ];
 
@@ -1097,7 +1106,7 @@ async function parseSam(filePath: string, opts: ParseOptions): Promise<ParsedFil
         chrom: rname,
         pos,
         mapq: mapq === 255 ? null : mapq,
-        cigar,
+        cigar: cigar.length > 120 ? `${cigar.slice(0, 120)}…` : cigar,
         tlen,
         length: seq === "*" ? cigarQueryLength(cigar) : seq.length,
       });

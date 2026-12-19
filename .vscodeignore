@@ -9,3 +9,7 @@ tsconfig.json
 *.vsix
 **/*.map
 media/screenshots/**
+scripts/**
+QA.md
+.agent-lock
+.github/**

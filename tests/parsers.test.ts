@@ -184,7 +184,7 @@ test("VCF: spanning deletion '*', SV '<DEL>', gVCF '<NON_REF>', MNP, and FORMAT/
     assert.equal(rep.rows[5].type, "MNP");
 
     const tsv = exportRowsToDelimited(rep.columns, rep.rows, "\t");
-    assert.match(tsv, /GT\tINFO/);
+    assert.match(tsv, /GT \(SAMPLE1\)\tINFO/);
     const json = JSON.parse(exportRowsToJson(rep, rep.rows));
     assert.equal(json.exportedRows, 6);
   });
@@ -263,5 +263,26 @@ test("Stress test: 100,000-variant VCF.gz streams fast in preview (200 rows) and
     // Verify HTML QC export works cleanly on large report
     const html = exportStandaloneHtmlReport(full, full.rows.slice(0, 50));
     assert.match(html, /100,000/);
+  });
+});
+
+test("Regression: a >256 MiB line (misnamed binary) rejects with an error instead of hanging", async () => {
+  await withTempDir(async (dir) => {
+    const p = path.join(dir, "renamed_bam.sam");
+    fs.writeFileSync(p, Buffer.alloc(260 * 1024 * 1024, 65));
+    await assert.rejects(parseBioFile(p, { rowLimit: 200, qcLimit: 200 }), /Line longer than 256 MiB/);
+  });
+});
+
+test("Regression: classic-Mac CR-only and CRLF line endings still split like readline did", async () => {
+  await withTempDir(async (dir) => {
+    const p = path.join(dir, "cr.fastq");
+    fs.writeFileSync(p, "@r1\rACGT\r+\rIIII\r@r2\rACGT\r+\rIIII\r");
+    const rep = await parseBioFile(p, { rowLimit: 10, qcLimit: 10 });
+    assert.equal(rep.totalScannedRecords, 2);
+    assert.equal(rep.warnings.length, 0);
+    const p2 = path.join(dir, "crlf.bed");
+    fs.writeFileSync(p2, "chr1\t0\t10\r\nchr1\t10\t20");
+    assert.equal((await parseBioFile(p2, { rowLimit: 10, qcLimit: 10 })).totalScannedRecords, 2);
   });
 });

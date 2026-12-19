@@ -57,7 +57,10 @@ async function renderIntoWebview(
   const rowLimit = isPro ? (deepScan ? Math.max(proRowLimit, 50000) : proRowLimit) : freeLimit;
   const qcLimit = isPro ? (deepScan ? 250000 : 50000) : freeLimit;
 
-  const report = await parseBioFile(fileUri.fsPath, { rowLimit, qcLimit });
+  const report = await vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Window, title: `SeqLens: scanning ${path.basename(fileUri.fsPath)}` },
+    () => parseBioFile(fileUri.fsPath, { rowLimit, qcLimit })
+  );
   webview.html = renderInspectorWebviewHtml({ report, isPro });
   return { report, isPro };
 }

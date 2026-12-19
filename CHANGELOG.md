@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+- Licenses stay active when a university proxy or firewall answers instead of Polar; offline, file opens no longer wait 6 s each.
+- BED/bedGraph region filters no longer match the adjacent interval; VCF GT column names its sample.
+- Huge or binary files fail with a clear error instead of hanging; chromosome-scale FASTA scans ~2x faster.
+
 ## 1.2.3
 - Questions now go to the GitHub issue tracker, where they are answered fastest.
 
