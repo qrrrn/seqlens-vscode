@@ -1,6 +1,6 @@
 # SeqLens Genomics Inspector
 
-**Open `.fastq.gz`, `.vcf.gz` and other sequencing files directly in VS Code — with QC charts, in seconds, without leaving your editor or your HPC session.**
+**Open `.fastq.gz`, `.vcf.gz` and other sequencing files directly in VS Code - with QC charts, in seconds, without leaving your editor or your HPC session.**
 
 - Click a `.fastq.gz` → per-base Phred curve, Q20/Q30 rates, GC% and read-length stats.
 - Click a `.vcf.gz` → Ts/Tv ratio, SNP vs indel, `FILTER` breakdown, `GT`/`DP`/`AF` of the first sample.
@@ -41,7 +41,7 @@ Truncated BGZF files (missing EOF block) and corrupt gzip streams are reported i
 - Phred+64 is auto-detected from the first 200 reads; a short-read Phred+33 file whose first 200 reads have no base below Q26 and some above Q41 is read as Phred+64 (a warning says so).
 
 ## Usage
-1. Click any compressed genomics file (e.g. `.fastq.gz`, `.vcf.gz`) in the Explorer — the Inspector opens directly.
+1. Click any compressed genomics file (e.g. `.fastq.gz`, `.vcf.gz`) in the Explorer - the Inspector opens directly.
 2. For plain-text files, click the **microscope** icon in the editor title bar or run **`SeqLens: Open Genomics Inspector`**.
 3. Type a query into the filter bar, e.g. `QUAL>=30 && FILTER==PASS` or `chr1:100-500`.
 
@@ -49,4 +49,4 @@ Truncated BGZF files (missing EOF block) and corrupt gzip streams are reported i
 All parsing, charting and exporting runs **locally** in VS Code or on your Remote-SSH host. No sequences, variants or file names leave the machine. The extension makes no network requests.
 
 ## Questions & feedback
-Use the **Q&A** tab on the Marketplace page or [open an issue](https://github.com/qrrrn/seqlens-vscode/issues) — feature requests from real pipelines get prioritized.
+Use the **Q&A** tab on the Marketplace page or [open an issue](https://github.com/qrrrn/seqlens-vscode/issues) - feature requests from real pipelines get prioritized.
