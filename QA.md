@@ -119,3 +119,8 @@ Stop: round 3 left only text findings (fixed) and nits; task cap of 3 rounds rea
 | 28 | GTF Ensembl | `genes.gtf.gz` | 1 | 1 | 1 | ok |
 | 29 | SAM flags / MAPQ 255 | `aln.sam` | 6 | 6 | 1 | ok |
 | 30 | RevComp extraction (HiFi read3, gz) | `hifi.fastq.gz` | 1 | - | - | ok |
+
+## Release note
+v1.2.4 tag failed CI before publishing: on Node 22 (the VS Code extension host's runtime) `pipeline()` replaced the
+over-long-line error with a generic AbortError. Consumer errors are now kept and rethrown; tests + acceptance pass
+on Node 22.24 and 26.14. Released as v1.2.5.

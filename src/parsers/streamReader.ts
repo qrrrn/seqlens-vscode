@@ -128,24 +128,29 @@ export async function streamLines(
     return true;
   };
 
-  const ac = new AbortController();
+  // Errors from the consumer are kept aside: on Node 22 pipeline() reports them as a generic AbortError.
+  let consumerErr: unknown = null;
   try {
     await pipeline(
       fs.createReadStream(filePath, { highWaterMark: 64 * 1024 }),
       inflate,
       async (source: AsyncIterable<Buffer>) => {
-        for await (const chunk of source) {
-          if (!feed(decoder.write(chunk))) {
-            stoppedEarly = true;
-            ac.abort();
-            return;
+        try {
+          for await (const chunk of source) {
+            if (!feed(decoder.write(chunk))) {
+              stoppedEarly = true;
+              return;
+            }
           }
+          if (feed(decoder.end()) && parts.length) emit(parts.join(""));
+        } catch (err) {
+          consumerErr = err;
+          throw err;
         }
-        if (feed(decoder.end()) && parts.length) emit(parts.join(""));
-      },
-      { signal: ac.signal }
+      }
     );
   } catch (err) {
+    if (consumerErr) throw consumerErr;
     if (!stoppedEarly) throw err;
   }
 
